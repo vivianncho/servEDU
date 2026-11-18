@@ -1,0 +1,684 @@
+<title>ServEDU Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one phone-width app column, card-stack hero, sheets slide over it, bottom tab bar. */
+:root {
+  --bg: #eef0f6;
+  --surface: #ffffff;
+  --surface-2: #f4f5fa;
+  --ink: #161a2e;
+  --muted: #5d6380;
+  --line: #dfe2ee;
+  --brand: #2b3cc4;        /* campus ink blue */
+  --brand-ink: #ffffff;
+  --sun: #f2a516;          /* marigold: saves, ratings */
+  --save: #12895c;
+  --skip: #c2364b;
+  --badge-bg: #e5eafe;
+  --badge-fg: #2433a6;
+  --shadow: 0 10px 30px rgba(22, 26, 46, .14);
+  --font-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0f1a; --surface: #171a2b; --surface-2: #1f2337; --ink: #eef0fb; --muted: #a2a8c6;
+    --line: #2c3150; --brand: #7d8cff; --brand-ink: #0d0f1a; --sun: #f6b73c; --save: #3fcf93; --skip: #ff7387;
+    --badge-bg: #252c58; --badge-fg: #c3cbff; --shadow: 0 10px 30px rgba(0,0,0,.45); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0f1a; --surface: #171a2b; --surface-2: #1f2337; --ink: #eef0fb; --muted: #a2a8c6;
+  --line: #2c3150; --brand: #7d8cff; --brand-ink: #0d0f1a; --sun: #f6b73c; --save: #3fcf93; --skip: #ff7387;
+  --badge-bg: #252c58; --badge-fg: #c3cbff; --shadow: 0 10px 30px rgba(0,0,0,.45); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.1; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i.fill { fill: currentColor; stroke: none; }
+
+.app { position: relative; max-width: 440px; margin: 0 auto; min-height: 100%; background: var(--surface); padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 720px) { .app { min-height: calc(100% - 32px); margin-top: 16px; border-radius: 28px; box-shadow: var(--shadow); overflow: hidden; } }
+.proto-flag { text-align: center; font-size: 12px; color: var(--muted); padding: 8px 16px 0; letter-spacing: .02em; }
+.proto-flag b { color: var(--ink); }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 8px; }
+.logo { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: -.02em; }
+.logo span { color: var(--brand); }
+.campus { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; background: var(--surface-2); border: 1px solid var(--line); padding: 6px 10px; border-radius: 999px; }
+.campus svg { width: 15px; height: 15px; }
+.view { padding: 0 16px 16px; }
+.sub { color: var(--muted); font-size: 13px; }
+
+/* Discover deck */
+.deck { position: relative; height: min(64vh, 540px); min-height: 430px; margin-top: 4px; }
+.card { position: absolute; inset: 0; background: var(--surface); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); display: flex; flex-direction: column; touch-action: pan-y; user-select: none; transition: transform .28s ease, opacity .28s ease; }
+.card.back { transform: scale(.95) translateY(14px); opacity: .7; pointer-events: none; }
+.card.dragging { transition: none; }
+.card .art { flex: 1; min-height: 0; }
+.stamp { position: absolute; top: 22px; padding: 4px 12px; border: 3px solid; border-radius: 8px; font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: .06em; opacity: 0; transform: rotate(-10deg); background: rgba(255,255,255,.85); }
+.stamp.save { left: 18px; color: #0f7a51; border-color: #0f7a51; }
+.stamp.skip { right: 18px; color: #b0283d; border-color: #b0283d; transform: rotate(10deg); }
+.card-body { padding: 14px 16px 16px; display: grid; gap: 8px; }
+.card-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.card-title h2 { font-size: 22px; }
+.price { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.price.quote { color: var(--brand); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; color: var(--muted); }
+.meta > span { display: inline-flex; align-items: center; gap: 4px; }
+.meta svg { width: 15px; height: 15px; }
+.who { display: flex; align-items: center; gap: 10px; }
+.who .name { font-weight: 600; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #fff; flex: none; }
+.avatar.lg { width: 76px; height: 76px; font-size: 28px; }
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--badge-fg); background: var(--badge-bg); padding: 2px 8px 2px 5px; border-radius: 999px; }
+.badge svg { width: 15px; height: 15px; }
+.rating { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rating svg { width: 14px; height: 14px; color: var(--sun); }
+.new { font-size: 12px; font-weight: 700; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); padding: 1px 8px; border-radius: 999px; }
+.avail { color: var(--save); font-weight: 600; }
+.desc { font-size: 14px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.why { font-size: 12px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 8px; }
+.why b { color: var(--ink); font-weight: 600; }
+.dots { position: absolute; top: 10px; left: 0; right: 0; display: flex; gap: 4px; padding: 0 12px; }
+.dots i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.45); }
+.dots i.on { background: #fff; }
+.cat-chip { position: absolute; left: 12px; bottom: 12px; background: rgba(13,15,26,.62); color: #fff; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; display: inline-flex; gap: 5px; align-items: center; }
+.art .cat-chip svg.i { width: 14px; height: 14px; max-width: none; filter: none; color: #fff; stroke-width: 2; }
+.row-main .badge { justify-self: start; }
+
+.actions { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 16px 0 4px; }
+.round { width: 62px; height: 62px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; box-shadow: 0 4px 14px rgba(22,26,46,.1); }
+.round svg { width: 28px; height: 28px; stroke-width: 2.4; }
+.round.skip { color: var(--skip); }
+.round.save { color: var(--save); }
+.round.info { width: 48px; height: 48px; color: var(--brand); }
+.round.info svg { width: 22px; height: 22px; }
+.round:active { transform: scale(.94); }
+.hint { text-align: center; font-size: 12px; color: var(--muted); }
+kbd { font: 600 11px var(--font-body); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--surface-2); }
+
+/* Generated portfolio art (stand-ins for student photos) */
+.art { position: relative; display: grid; place-items: center; overflow: hidden;
+  background:
+    radial-gradient(120% 80% at var(--x, 30%) 15%, hsl(var(--h) 85% 72% / .95), transparent 60%),
+    repeating-linear-gradient(var(--a, 135deg), hsl(var(--h) 40% 100% / .07) 0 2px, transparent 2px 14px),
+    linear-gradient(var(--a, 135deg), hsl(var(--h) 60% 46%), hsl(calc(var(--h) + 38) 55% 26%)); }
+.art svg.i { width: 34%; height: auto; max-width: 140px; color: rgba(255,255,255,.88); stroke-width: 1.3; filter: drop-shadow(0 6px 18px rgba(0,0,0,.25)); }
+.art .cap { position: absolute; right: 10px; bottom: 10px; font-size: 11px; color: rgba(255,255,255,.85); background: rgba(0,0,0,.25); padding: 2px 8px; border-radius: 999px; }
+
+/* Lists */
+.list { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: left; width: 100%; }
+.row .art { width: 76px; height: 76px; border-radius: 12px; }
+.row .art svg.i { width: 46%; }
+.row-main { min-width: 0; display: grid; gap: 3px; }
+.row-main h3 { font-size: 16px; font-family: var(--font-body); font-weight: 700; }
+.row-line { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.empty { text-align: center; padding: 48px 16px; color: var(--muted); display: grid; gap: 10px; justify-items: center; }
+.empty h2 { color: var(--ink); font-size: 22px; }
+.section-h { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 10px; }
+.section-h h2 { font-size: 20px; }
+.page-h { font-size: 28px; margin: 6px 0 4px; }
+
+.btn { border: 0; border-radius: 14px; padding: 13px 18px; font-weight: 700; background: var(--brand); color: var(--brand-ink); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.ghost { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
+.btn.danger { background: transparent; color: var(--skip); border: 1px solid var(--line); }
+.btn.sm { padding: 8px 12px; border-radius: 10px; font-size: 13px; }
+.btn.block { width: 100%; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.searchbar { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 14px; padding: 0 12px; }
+.searchbar input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 12px 0; font: inherit; color: var(--ink); outline: none; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 4px; scrollbar-width: none; }
+.chip { white-space: nowrap; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+.chip svg { width: 15px; height: 15px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.filters { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 8px 0 12px; font-size: 13px; color: var(--muted); }
+select, textarea, input[type=text] { font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+
+/* Status pills */
+.pill { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.pill.REQUESTED { background: #fff1d6; color: #7a4d00; }
+.pill.ACCEPTED { background: #d9f5e8; color: #0b6b44; }
+.pill.RESCHEDULE { background: #e7e3ff; color: #4330b0; }
+.pill.COMPLETED { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.pill.DECLINED, .pill.CANCELLED { background: #fde2e6; color: #9b1f33; }
+
+/* Sheets */
+.sheet { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: center; background: rgba(13,15,26,.45); }
+.sheet-in { position: relative; width: 100%; max-width: 440px; height: 100%; overflow-y: auto; background: var(--surface); padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); animation: up .25s ease; }
+@keyframes up { from { transform: translateY(30px); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .sheet-in { animation: none; } .card { transition: none; } }
+.sheet-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); background: linear-gradient(var(--surface) 70%, transparent); }
+.icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; }
+.gallery { display: grid; grid-auto-flow: column; grid-auto-columns: 86%; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 16px; scrollbar-width: none; }
+.gallery .art { aspect-ratio: 4 / 5; max-width: 100%; border-radius: 18px; scroll-snap-align: center; }
+.pad { padding: 0 16px; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+.fact { background: var(--surface-2); border-radius: 14px; padding: 10px 12px; }
+.fact .k { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
+.fact .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.block-h { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; margin: 18px 0 6px; }
+.tile { aspect-ratio: 1; max-width: 100%; border-radius: 10px; overflow: hidden; }
+.tile .art { height: 100%; }
+.tile .art svg.i { width: 42%; }
+.prose { margin: 0; color: var(--ink); }
+ul.clean { margin: 0; padding-left: 18px; }
+.slots { display: flex; flex-wrap: wrap; gap: 8px; }
+.slot { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.slot[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.slot small { display: block; font-weight: 500; opacity: .75; }
+.review { border-top: 1px solid var(--line); padding: 10px 0; }
+.review .meta { margin-bottom: 2px; }
+.stars { color: var(--sun); display: inline-flex; }
+.stars svg { width: 14px; height: 14px; }
+.foot { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; z-index: 3; display: flex; gap: 10px; align-items: center; background: var(--surface); border-top: 1px solid var(--line);
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.foot .price-big { flex: 1; min-width: 0; }
+.foot .price-big b { font-size: 18px; display: block; }
+.foot .price-big span { font-size: 12px; color: var(--muted); }
+.link { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; font-size: 13px; display: inline-flex; gap: 4px; align-items: center; }
+.link svg { width: 14px; height: 14px; }
+.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; text-align: center; }
+.stat-row > div { background: var(--surface-2); border-radius: 14px; padding: 10px 4px; }
+.stat-row b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.stat-row span { font-size: 12px; color: var(--muted); }
+.radio-list { display: grid; gap: 8px; }
+.radio-list label { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.note { font-size: 12px; color: var(--muted); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.thread { display: grid; gap: 8px; margin: 8px 0; }
+.msg { max-width: 80%; padding: 8px 12px; border-radius: 16px; font-size: 14px; }
+.msg.me { justify-self: end; background: var(--brand); color: var(--brand-ink); border-bottom-right-radius: 4px; }
+.msg.them { justify-self: start; background: var(--surface-2); border-bottom-left-radius: 4px; }
+.msg.sys { justify-self: center; background: none; color: var(--muted); font-size: 12px; padding: 0; }
+.compose { display: flex; gap: 8px; }
+.compose input { flex: 1; min-width: 0; }
+.timeline { display: flex; gap: 4px; margin: 12px 0; }
+.timeline div { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+.timeline div i { display: block; height: 4px; border-radius: 4px; background: var(--line); margin-bottom: 4px; }
+.timeline div.on { color: var(--ink); font-weight: 600; }
+.timeline div.on i { background: var(--save); }
+.star-pick { display: flex; gap: 4px; }
+.star-pick button { border: 0; background: none; padding: 2px; color: var(--line); }
+.star-pick button.on { color: var(--sun); }
+.star-pick svg { width: 32px; height: 32px; }
+.toggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.switch { width: 50px; height: 30px; border-radius: 999px; border: 0; background: var(--line); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.switch[aria-checked="true"] { background: var(--save); }
+.switch[aria-checked="true"]::after { left: 23px; }
+.panel { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Tab bar */
+.tabs { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--surface); border-top: 1px solid var(--line);
+  padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); }
+.tabs button { border: 0; background: none; display: grid; justify-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 600; color: var(--muted); position: relative; }
+.tabs button[aria-current="page"] { color: var(--brand); }
+.tabs .count { position: absolute; top: 2px; left: calc(50% + 6px); background: var(--skip); color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; }
+.toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); max-width: calc(100% - 32px); display: flex; gap: 12px; align-items: center; }
+.toast button { background: none; border: 0; color: var(--sun); font-weight: 700; padding: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+
+<div class="app" id="app">
+  <div class="proto-flag"><b>Prototype</b> · example students and services at a fictional campus</div>
+  <header class="top">
+    <div class="logo">serv<span>EDU</span></div>
+    <span class="campus"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Demo University</span>
+  </header>
+  <main class="view" id="view"></main>
+</div>
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
+<div id="sheet-root"></div>
+<div id="toast-root" aria-live="polite"></div>
+
+<script>
+(() => {
+const P = {
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
+  verified: '<path d="M12 2l2.4 2 3.1-.3.9 3 2.6 1.8-1.2 2.9 1.2 2.9-2.6 1.8-.9 3-3.1-.3L12 22l-2.4-2-3.1.3-.9-3L3 15.5l1.2-2.9L3 9.7l2.6-1.8.9-3 3.1.3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  pin: '<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  scissors: '<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 19M8.5 15.5L20 5"/>',
+  sparkle: '<path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>',
+  brush: '<path d="M14 4l6 6-8 8-6-6z"/><path d="M6 12l-3 8 8-3"/>',
+  cake: '<path d="M4 21h16v-8H4zM4 16c2 1.5 4 1.5 6 0s4-1.5 6 0 3 1.5 4 0"/><path d="M12 13V9M12 6v.01"/>',
+  camera: '<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8 7l1.5-3h5L16 7"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>',
+  doc: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
+  box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  laptop: '<rect x="5" y="5" width="14" height="10" rx="1"/><path d="M2 19h20"/>',
+  needle: '<path d="M20 4L8 16"/><circle cx="18.5" cy="5.5" r="1"/><path d="M8 16c-2 1-5 1-5-1.5S6 11 8 13s-1 5-4 7"/>',
+  bowl: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7c0-1.5 1-2 1-3.5M14 7c0-1.5 1-2 1-3.5"/>',
+  dumbbell: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+};
+const STAR = '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>';
+const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const star = () => `<svg class="i fill" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const CATS = {
+  Hair: 'scissors', Nails: 'sparkle', Makeup: 'brush', Food: 'cake', Photography: 'camera',
+  Tutoring: 'book', Career: 'doc', Moving: 'box', Tech: 'laptop', Alterations: 'needle', Fitness: 'dumbbell',
+};
+const LOC = { provider: "Provider's residence hall", customer: 'Your place', campus: 'Agreed campus spot', remote: 'Online' };
+
+// Example providers and listings. Ratings and counts come only from the example reviews data model;
+// providers without reviews show "New provider" (no default 5.0).
+const PROV = {
+  amara: { name: 'Amara', last: 'O.', hue: 330, year: 'Junior · Biology', bio: 'Braiding since I was 12. I keep my parts clean and my tension gentle. Bring your own extensions and we\'ll pick a style together.', responseRate: 98, responseTime: 'within 1 hour', requests: 44 },
+  marcus: { name: 'Marcus', last: 'T.', hue: 215, year: 'Sophomore · Business', bio: 'Barber in my hometown shop for two summers. Fades, tapers, lineups and beard trims. Clippers sanitized between every cut.', responseRate: 95, responseTime: 'within 2 hours', requests: 63 },
+  priya: { name: 'Priya', last: 'S.', hue: 290, year: 'Senior · Design', bio: 'Gel-X, structured gel and simple nail art. I work from a clean station in Hawthorne Hall.', responseRate: 100, responseTime: 'within 30 min', requests: 15 },
+  sofia: { name: 'Sofia', last: 'R.', hue: 20, year: 'Junior · Nutrition', bio: 'Birthday cakes, cupcakes and grad-party desserts. I list every allergen in each order.', responseRate: 92, responseTime: 'within 3 hours', requests: 13 },
+  jordan: { name: 'Jordan', last: 'K.', hue: 190, year: 'Senior · Film', bio: 'Portraits, grad photos and club events. Edited gallery delivered within 5 days.', responseRate: 90, responseTime: 'within 4 hours', requests: 24 },
+  wei: { name: 'Wei', last: 'L.', hue: 160, year: 'Junior · Math', bio: 'Math TA for Calc II. I focus on how to set up problems so exams feel less scary.', responseRate: 97, responseTime: 'within 1 hour', requests: 38 },
+  danielle: { name: 'Danielle', last: 'M.', hue: 260, year: 'Senior · Economics', bio: 'Interned in recruiting last summer. I review resumes the way screeners actually read them.', requests: 1 },
+  tyler: { name: 'Tyler', last: 'B.', hue: 40, year: 'Sophomore · Kinesiology', bio: 'Two of us, one hand truck, lots of stairs experience. Move-in, move-out and storage runs.', responseRate: 88, responseTime: 'within 5 hours', requests: 9 },
+  kenji: { name: 'Kenji', last: 'N.', hue: 230, year: 'Freshman · Computer Science', bio: 'I fix slow laptops, set up printers and help with Wi-Fi headaches.', requests: 2 },
+  leila: { name: 'Leila', last: 'H.', hue: 350, year: 'Junior · Theatre', bio: 'Stage and event makeup. I bring my own kit and clean brushes for every client.', responseRate: 96, responseTime: 'within 2 hours', requests: 20 },
+  andre: { name: 'Andre', last: 'W.', hue: 100, year: 'Senior · Culinary Arts minor', bio: 'Five balanced lunches, ready Sunday evening. Menu changes weekly.', responseRate: 93, responseTime: 'within 3 hours', requests: 14 },
+  grace: { name: 'Grace', last: 'P.', hue: 300, year: 'Sophomore · Fashion Merchandising', bio: 'Hems, taking in waists, button and zipper fixes.', requests: 0 },
+};
+
+const L = [
+  { id: 'braids', p: 'amara', cat: 'Hair', title: 'Knotless Braids', pricing: 'STARTING_AT', cents: 9500, dur: '4–6 hours', locs: ['provider', 'customer', 'campus'], short: 'Small, medium or large knotless braids. Neat parts, gentle tension, sealed ends.', includes: ['Braiding service', 'Parting and edge styling', 'Ends sealed'], provides: ['Hair extensions (about 3–4 packs)', 'Freshly washed and blow-dried hair'], policy: 'Free cancellation up to 24 hours before.', hue: 330, completed: 31, avail: 'Available this week' },
+  { id: 'fade', p: 'marcus', cat: 'Hair', title: 'Fades & Lineups', pricing: 'FIXED', cents: 2000, dur: '45 minutes', locs: ['provider', 'campus'], short: 'Skin, low, mid or high fades with a clean lineup. Beard trim on request.', includes: ['Cut and lineup', 'Neck shave'], provides: [], policy: 'Free cancellation up to 3 hours before.', hue: 215, completed: 58, avail: 'Available today' },
+  { id: 'nails', p: 'priya', cat: 'Nails', title: 'Gel-X Full Set', pricing: 'STARTING_AT', cents: 3500, dur: '1.5–2 hours', locs: ['provider'], short: 'Gel-X extensions in any length and shape. Simple art is included; detailed art is extra.', includes: ['Prep and cuticle care', 'Gel-X extensions', 'One accent nail design'], provides: [], policy: 'Free cancellation up to 12 hours before.', hue: 290, completed: 14, avail: 'Available this week' },
+  { id: 'cake', p: 'sofia', cat: 'Food', title: 'Custom Celebration Cakes', pricing: 'QUOTE', cents: null, dur: 'Order 3 days ahead', locs: ['campus'], short: 'Birthday and party cakes to your theme. Price depends on size, layers and decoration.', includes: ['Design consultation', 'Cake and box', 'Allergen list'], provides: ['Your theme or reference photos'], policy: 'Free cancellation up to 48 hours before.', hue: 20, completed: 12, avail: 'Next opening Sat' },
+  { id: 'photo', p: 'jordan', cat: 'Photography', title: 'Grad Photo Session', pricing: 'FIXED', cents: 8000, dur: '1 hour', locs: ['campus'], short: 'One hour around campus, two outfit changes, 25 edited photos.', includes: ['1-hour shoot', '25 edited photos', 'Online gallery'], provides: ['Outfits and props'], policy: 'Reschedule free for weather.', hue: 190, completed: 22, avail: 'Available this week' },
+  { id: 'calc', p: 'wei', cat: 'Tutoring', title: 'Calc I & II Tutoring', pricing: 'HOURLY', cents: 2500, dur: '1 hour sessions', locs: ['campus', 'remote'], short: 'Homework walkthroughs and exam prep for Calc I and II. Library study rooms or video call.', includes: ['Problem set walkthrough', 'Practice problems to keep'], provides: ['Your syllabus and current problem set'], policy: 'Free cancellation up to 6 hours before.', hue: 160, completed: 35, avail: 'Available today' },
+  { id: 'resume', p: 'danielle', cat: 'Career', title: 'Resume Review', pricing: 'FIXED', cents: 1500, dur: '30 minutes', locs: ['remote', 'campus'], short: 'Line-by-line edits plus a 30-minute call on how to tell your story for internships.', includes: ['Tracked-change edits', '30-minute call'], provides: ['Your resume and a target job posting'], policy: 'Free cancellation up to 12 hours before.', hue: 260, completed: 0, avail: 'Available this week' },
+  { id: 'move', p: 'tyler', cat: 'Moving', title: 'Move-Out Help (2 people)', pricing: 'HOURLY', cents: 3000, dur: '2-hour minimum', locs: ['customer'], short: 'Two students, one hand truck. Dorm-to-storage, apartment moves and furniture pickup.', includes: ['Two helpers', 'Hand truck and moving blankets'], provides: ['Packed boxes', 'Vehicle if moving off campus'], policy: 'Free cancellation up to 24 hours before.', hue: 40, completed: 7, avail: 'Next opening Fri' },
+  { id: 'laptop', p: 'kenji', cat: 'Tech', title: 'Laptop Tune-Up', pricing: 'FIXED', cents: 2500, dur: '1 hour', locs: ['campus', 'remote'], short: 'Cleanup of startup apps, updates, malware scan and backup setup. Mac or Windows.', includes: ['Speed cleanup', 'Updates and malware scan', 'Backup setup'], provides: ['Your laptop and charger'], policy: 'Free cancellation anytime before.', hue: 230, completed: 1, avail: 'Available today' },
+  { id: 'makeup', p: 'leila', cat: 'Makeup', title: 'Formal & Event Makeup', pricing: 'STARTING_AT', cents: 4000, dur: '1 hour', locs: ['provider', 'customer'], short: 'Soft glam to full glam for formals, galas and photos. Lashes included.', includes: ['Full face', 'Strip lashes'], provides: ['Inspiration photos'], policy: 'Free cancellation up to 24 hours before.', hue: 350, completed: 16, avail: 'Available this week' },
+  { id: 'mealprep', p: 'andre', cat: 'Food', title: 'Weekly Meal Prep (5 lunches)', pricing: 'STARTING_AT', cents: 6000, dur: 'Ready Sunday 6 PM', locs: ['campus'], short: 'Five balanced lunches with protein, grain and vegetables. Vegetarian option available.', includes: ['5 meals in reusable containers', 'Ingredient and allergen list'], provides: ['Containers returned the next week'], policy: 'Order by Thursday 9 PM.', hue: 100, completed: 11, avail: 'Next opening Sun' },
+  { id: 'hems', p: 'grace', cat: 'Alterations', title: 'Hems & Alterations', pricing: 'STARTING_AT', cents: 1200, dur: '2–3 day turnaround', locs: ['provider', 'campus'], short: 'Pant and dress hems, taking in waists, buttons and zipper fixes.', includes: ['Fitting with pins', 'Sewing and pressing'], provides: ['The garment', 'Shoes you\'ll wear, for hems'], policy: 'Free cancellation before the fitting.', hue: 300, completed: 0, avail: 'Available this week' },
+];
+
+const REV = {
+  braids: [[5, 'Kayla', 'Oct', 'Took about 5 hours and they lasted me six weeks. Amara was so gentle with my edges.'], [5, 'Bri', 'Sep', 'Super neat parts and she had a great playlist.'], [4, 'Ana', 'Sep', 'Beautiful braids, started a little late but communicated.']],
+  fade: [[5, 'Chris', 'Nov', 'Best fade I\'ve had since getting here.'], [5, 'Devon', 'Oct', 'Quick, clean and fair price.'], [4, 'Sam', 'Oct', 'Good cut, booked a slot the same day.']],
+  nails: [[5, 'Mia', 'Nov', 'Lasted three weeks without lifting.'], [5, 'Hannah', 'Oct', 'She matched my inspo exactly.']],
+  cake: [[5, 'Olivia', 'Oct', 'Our club\'s birthday cake was gone in ten minutes.'], [4, 'Ethan', 'Sep', 'Tasted amazing, a little smaller than I expected.']],
+  photo: [[5, 'Nia', 'Nov', 'Got my gallery in four days. My mom cried.'], [4, 'Luis', 'Oct', 'Great eye for light around the quad.']],
+  calc: [[5, 'Jake', 'Nov', 'Went from a C to a B+ on the second midterm.'], [5, 'Zoe', 'Oct', 'Explains limits better than my textbook.']],
+  move: [[5, 'Rachel', 'Aug', 'Moved my whole dorm in under two hours.'], [4, 'Max', 'Aug', 'Strong and careful with my mini fridge.']],
+  makeup: [[5, 'Sara', 'Nov', 'Lasted all night at formal.'], [5, 'Imani', 'Oct', 'Matched my shade perfectly.']],
+  mealprep: [[5, 'Ben', 'Nov', 'Saved me during midterms.'], [5, 'Aisha', 'Oct', 'The vegetarian option is actually filling.']],
+};
+// Aggregate shown on cards is based on a larger review count than the samples above; samples are the most recent.
+const AGG = { braids: [4.9, 23], fade: [4.8, 41], nails: [5.0, 12], cake: [4.9, 9], photo: [4.7, 18], calc: [4.9, 27], move: [4.6, 7], makeup: [4.8, 15], mealprep: [4.9, 11] };
+
+const byId = Object.fromEntries(L.map(l => [l.id, l]));
+const money = c => '$' + (c / 100).toFixed(c % 100 ? 2 : 0);
+const priceLabel = l => ({ FIXED: money(l.cents ?? 0), STARTING_AT: 'From ' + money(l.cents ?? 0), HOURLY: money(l.cents ?? 0) + '/hr', QUOTE: 'Request a quote' })[l.pricing];
+const priceNote = l => ({ FIXED: 'Fixed price', STARTING_AT: 'Starting price. Final price depends on options.', HOURLY: 'Billed per hour', QUOTE: 'Price set by quote after you share details' })[l.pricing];
+const avatar = (pk, cls = '') => { const p = PROV[pk]; return `<span class="avatar ${cls}" style="background:hsl(${p.hue} 55% 42%)" aria-hidden="true">${p.name[0]}</span>`; };
+const ratingHtml = id => AGG[id] ? `<span class="rating">${star()}${AGG[id][0].toFixed(1)} <span class="sub">(${AGG[id][1]})</span></span>` : `<span class="new">New provider</span>`;
+const badge = () => `<span class="badge">${ic('verified')}School email verified</span>`;
+const art = (l, i = 0, cap = '') => {
+  const a = [135, 160, 110, 200][i % 4], x = [30, 70, 50, 20][i % 4];
+  return `<div class="art" style="--h:${(l.hue + i * 18) % 360};--a:${a}deg;--x:${x}%">${ic(CATS[l.cat])}${cap ? `<span class="cap">${cap}</span>` : ''}</div>`;
+};
+
+// Time slots: next 5 days, from "today".
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const slotsFor = l => {
+  const base = new Date(); const out = []; const seed = l.id.length;
+  for (let d = 1; d <= 5; d++) {
+    const dt = new Date(base); dt.setDate(base.getDate() + d);
+    if ((d + seed) % 3 === 0) continue;
+    [[10, 0], [14, 30], [18, 0]].forEach(([h, m], k) => { if ((d + k + seed) % 2 === 0) { const s = new Date(dt); s.setHours(h, m, 0, 0); out.push(s); } });
+  }
+  return out.slice(0, 7);
+};
+const fmtSlot = d => ({ day: `${DAY[d.getDay()]} ${d.getMonth() + 1}/${d.getDate()}`, time: d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) });
+
+// ---- State ----
+const S = {
+  tab: 'discover', deck: L.map(l => l.id), saved: new Set(['photo']), skipped: [], interests: new Set(['Hair', 'Tutoring', 'Food']),
+  q: '', cat: 'All', sort: 'match', provider: false, myPaused: false,
+  bookings: [
+    { id: 'b1', listing: 'fade', status: 'ACCEPTED', when: (() => { const d = new Date(); d.setDate(d.getDate() + 2); d.setHours(15, 0, 0, 0); return d; })(), loc: 'provider', msgs: [['them', 'See you Friday! I\'m in Kessler Hall, room 214. Text when you\'re downstairs.']] },
+    { id: 'b2', listing: 'calc', status: 'COMPLETED', when: (() => { const d = new Date(); d.setDate(d.getDate() - 6); d.setHours(17, 0, 0, 0); return d; })(), loc: 'campus', msgs: [['them', 'Good luck on the midterm!']] },
+  ],
+  incoming: { who: 'Noah', what: 'Spanish Conversation Practice', when: 'Fri 4:00 PM', status: 'REQUESTED' },
+};
+const order = () => {
+  // Transparent feed rule: interest matches first, then "available today/this week", then the rest. Stable within the session.
+  const score = id => { const l = byId[id]; return (S.interests.has(l.cat) ? 2 : 0) + (/today|this week/.test(l.avail) ? 1 : 0); };
+  S.deck = S.deck.filter(id => !S.saved.has(id)).sort((a, b) => score(b) - score(a));
+};
+order();
+
+// ---- Rendering ----
+const view = document.getElementById('view');
+const TABS = [['discover', 'Discover', 'compass'], ['search', 'Search', 'search'], ['saved', 'Saved', 'bookmark'], ['bookings', 'Bookings', 'calendar'], ['profile', 'Profile', 'user']];
+function renderTabs() {
+  const pending = S.bookings.filter(b => b.status === 'REQUESTED' || b.status === 'RESCHEDULE').length + (S.provider && S.incoming.status === 'REQUESTED' ? 1 : 0);
+  document.getElementById('tabs').innerHTML = TABS.map(([k, n, i]) => `<button data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${ic(i)}${n}${k === 'saved' && S.saved.size ? `<span class="count">${S.saved.size}</span>` : ''}${k === 'bookings' && pending ? `<span class="count">${pending}</span>` : ''}</button>`).join('');
+}
+function render() { renderTabs(); ({ discover, search, saved, bookings, profile })[S.tab](); }
+
+function whyLine(l) {
+  const r = ['Your campus'];
+  if (S.interests.has(l.cat)) r.push(`you follow <b>${l.cat}</b>`);
+  if (/today|this week/.test(l.avail)) r.push('open this week');
+  return `<div class="why">Why this card: ${r.join(' · ')}</div>`;
+}
+function cardHtml(l, back) {
+  const p = PROV[l.p];
+  return `<article class="card ${back ? 'back' : ''}" data-id="${l.id}" ${back ? 'aria-hidden="true"' : 'tabindex="0" aria-label="' + esc(l.title) + ' by ' + p.name + '. Press Enter for details."'}>
+    <div class="art" style="--h:${l.hue};--a:150deg">${ic(CATS[l.cat])}
+      <div class="dots"><i class="on"></i><i></i><i></i></div>
+      <span class="cat-chip">${ic(CATS[l.cat])}${l.cat}</span>
+      <span class="stamp save">SAVE</span><span class="stamp skip">SKIP</span>
+    </div>
+    <div class="card-body">
+      <div class="card-title"><h2>${esc(l.title)}</h2><span class="price ${l.pricing === 'QUOTE' ? 'quote' : ''}">${priceLabel(l)}</span></div>
+      <div class="who">${avatar(l.p)}<div><div class="name">${p.name} ${p.last}</div>${badge()}</div></div>
+      <div class="meta">${ratingHtml(l.id)}<span>${ic('pin')}Demo University</span><span class="avail">${l.avail}</span></div>
+      <div class="desc">${esc(l.short)}</div>
+      ${whyLine(l)}
+    </div></article>`;
+}
+function discover() {
+  const ids = S.deck.slice(0, 2);
+  if (!ids.length) {
+    view.innerHTML = `<div class="empty">${ic('compass')}<h2>You've seen every service on campus</h2><p>New listings show up here as students publish them. Skipped services come back after 7 days.</p><button class="btn" id="reset">Show skipped services again</button></div>`;
+    document.getElementById('reset').onclick = () => { S.deck = S.skipped.filter(id => !S.saved.has(id)); S.skipped = []; order(); render(); };
+    return;
+  }
+  view.innerHTML = `<div class="deck" id="deck">${ids.slice().reverse().map((id, i, a) => cardHtml(byId[id], i < a.length - 1)).join('')}</div>
+    <div class="actions">
+      <button class="round skip" id="b-skip" aria-label="Skip">${ic('x')}</button>
+      <button class="round info" id="b-info" aria-label="View details">${ic('info')}</button>
+      <button class="round save" id="b-save" aria-label="Save">${ic('heart')}</button>
+    </div>
+    <p class="hint">Swipe or use <kbd>←</kbd> skip · <kbd>→</kbd> save · <kbd>Enter</kbd> details. Saving never books or messages anyone.</p>`;
+  const top = view.querySelector('.card:not(.back)');
+  bindSwipe(top);
+  document.getElementById('b-skip').onclick = () => fling(top, -1);
+  document.getElementById('b-save').onclick = () => fling(top, 1);
+  document.getElementById('b-info').onclick = () => openDetail(top.dataset.id);
+}
+function bindSwipe(card) {
+  let sx = 0, sy = 0, dx = 0, down = false;
+  const sSave = card.querySelector('.stamp.save'), sSkip = card.querySelector('.stamp.skip');
+  card.addEventListener('pointerdown', e => { down = true; sx = e.clientX; sy = e.clientY; dx = 0; card.setPointerCapture(e.pointerId); card.classList.add('dragging'); });
+  card.addEventListener('pointermove', e => {
+    if (!down) return; dx = e.clientX - sx;
+    card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    sSave.style.opacity = Math.max(0, Math.min(1, dx / 90)); sSkip.style.opacity = Math.max(0, Math.min(1, -dx / 90));
+  });
+  const end = e => {
+    if (!down) return; down = false; card.classList.remove('dragging');
+    if (Math.abs(dx) > 100) return fling(card, Math.sign(dx));
+    if (Math.abs(dx) < 6 && Math.abs(e.clientY - sy) < 6) { card.style.transform = ''; return openDetail(card.dataset.id); }
+    card.style.transform = ''; sSave.style.opacity = 0; sSkip.style.opacity = 0;
+  };
+  card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+  card.addEventListener('keydown', e => { if (e.key === 'Enter') openDetail(card.dataset.id); });
+}
+function fling(card, dir) {
+  const id = card.dataset.id;
+  card.querySelector(dir > 0 ? '.stamp.save' : '.stamp.skip').style.opacity = 1;
+  card.style.transform = `translateX(${dir * 520}px) rotate(${dir * 24}deg)`; card.style.opacity = 0;
+  S.deck = S.deck.filter(x => x !== id);
+  if (dir > 0) { S.saved.add(id); toast(`Saved ${byId[id].title}`, 'View saved', () => go('saved')); } else S.skipped.push(id);
+  setTimeout(render, 220);
+}
+
+function search() {
+  const cats = ['All', ...Object.keys(CATS)];
+  view.innerHTML = `<h1 class="page-h">Search</h1>
+    <label class="searchbar">${ic('search')}<span class="sr">Search services</span><input id="q" type="search" placeholder="Braids, tutoring, cakes…" value="${esc(S.q)}" autocomplete="off"></label>
+    <div class="chips" role="group" aria-label="Category">${cats.map(c => `<button class="chip" data-cat="${c}" aria-pressed="${S.cat === c}">${c !== 'All' ? ic(CATS[c]) : ''}${c}</button>`).join('')}</div>
+    <div class="filters"><span id="count"></span><label>Sort <select id="sort"><option value="match">Best match</option><option value="price">Lowest price</option><option value="rating">Top rated</option></select></label></div>
+    <div class="list" id="results"></div>`;
+  const sel = document.getElementById('sort'); sel.value = S.sort;
+  const draw = () => {
+    const q = S.q.trim().toLowerCase();
+    let r = L.filter(l => (S.cat === 'All' || l.cat === S.cat) && (!q || (l.title + ' ' + l.short + ' ' + l.cat + ' ' + PROV[l.p].name).toLowerCase().includes(q)));
+    if (S.sort === 'price') r.sort((a, b) => (a.cents ?? 1e9) - (b.cents ?? 1e9));
+    if (S.sort === 'rating') r.sort((a, b) => (AGG[b.id]?.[0] ?? 0) - (AGG[a.id]?.[0] ?? 0));
+    document.getElementById('count').textContent = `${r.length} service${r.length === 1 ? '' : 's'} at Demo University`;
+    document.getElementById('results').innerHTML = r.length ? r.map(rowHtml).join('') : `<div class="empty"><h2>No matches</h2><p>Try a different word or category.</p></div>`;
+  };
+  document.getElementById('q').oninput = e => { S.q = e.target.value; draw(); };
+  sel.onchange = e => { S.sort = e.target.value; draw(); };
+  view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { S.cat = b.dataset.cat; view.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  draw();
+}
+const rowHtml = l => `<button class="row" data-open="${l.id}">${art(l)}<div class="row-main"><div class="row-line"><h3>${esc(l.title)}</h3></div>
+  <div class="sub">${PROV[l.p].name} · ${l.cat}</div><div class="row-line"><span class="price ${l.pricing === 'QUOTE' ? 'quote' : ''}">${priceLabel(l)}</span>${ratingHtml(l.id)}</div></div></button>`;
+
+function saved() {
+  const ids = [...S.saved];
+  view.innerHTML = `<h1 class="page-h">Saved</h1><p class="sub">Services you swiped right on. Nobody is notified when you save.</p>
+    ${ids.length ? `<div class="list" style="margin-top:12px">${ids.map(id => rowHtml(byId[id])).join('')}</div>` : `<div class="empty">${ic('heart')}<h2>Nothing saved yet</h2><p>Swipe right in Discover to keep services here.</p><button class="btn" data-go="discover">Go to Discover</button></div>`}`;
+}
+
+const STATUS_TXT = { REQUESTED: 'Requested', ACCEPTED: 'Confirmed', RESCHEDULE: 'New time proposed', COMPLETED: 'Completed', DECLINED: 'Declined', CANCELLED: 'Cancelled' };
+function bookings() {
+  const groups = [['Upcoming', b => b.status === 'ACCEPTED'], ['Waiting on provider', b => b.status === 'REQUESTED' || b.status === 'RESCHEDULE'], ['Past', b => ['COMPLETED', 'DECLINED', 'CANCELLED'].includes(b.status)]];
+  view.innerHTML = `<h1 class="page-h">Bookings</h1>` + groups.map(([h, f]) => {
+    const list = S.bookings.filter(f); if (!list.length) return '';
+    return `<div class="section-h"><h2>${h}</h2></div><div class="list">${list.map(b => { const l = byId[b.listing], s = fmtSlot(b.when);
+      return `<button class="row" data-booking="${b.id}">${art(l)}<div class="row-main"><div class="row-line"><h3>${esc(l.title)}</h3><span class="pill ${b.status}">${STATUS_TXT[b.status]}</span></div>
+        <div class="sub">with ${PROV[l.p].name} · ${s.day}, ${s.time}</div><div class="sub">${LOC[b.loc]}${b.status === 'COMPLETED' && !b.review ? ' · <b style="color:var(--brand)">Leave a review</b>' : ''}</div></div></button>`; }).join('')}</div>`;
+  }).join('');
+}
+
+function profile() {
+  view.innerHTML = `<div style="display:flex;gap:14px;align-items:center;margin-top:6px">
+      <span class="avatar lg" style="background:hsl(250 50% 45%)" aria-hidden="true">R</span>
+      <div><h1 style="font-size:26px">Riley</h1><div class="sub">Sophomore · Demo University</div>${badge()}</div></div>
+    <p class="note" style="margin-top:12px">"School email verified" means Riley confirmed a code sent to an approved @demo.edu address. It is not an identity or background check.</p>
+    <div class="block-h">Interests</div>
+    <div class="chips" style="flex-wrap:wrap;padding-top:0">${Object.keys(CATS).map(c => `<button class="chip" data-interest="${c}" aria-pressed="${S.interests.has(c)}">${ic(CATS[c])}${c}</button>`).join('')}</div>
+    <p class="sub">Interests move matching services to the front of Discover.</p>
+    <div class="block-h">Provider mode</div>
+    <div class="toggle"><div><b>Offer services</b><div class="sub">Same account. Adds listings, requests and availability.</div></div>
+      <button class="switch" role="switch" id="prov" aria-checked="${S.provider}" aria-label="Provider mode"></button></div>
+    ${S.provider ? providerTools() : ''}`;
+  view.querySelectorAll('[data-interest]').forEach(b => b.onclick = () => { const c = b.dataset.interest; S.interests.has(c) ? S.interests.delete(c) : S.interests.add(c); b.setAttribute('aria-pressed', S.interests.has(c)); order(); });
+  document.getElementById('prov').onclick = () => { S.provider = !S.provider; render(); };
+  if (S.provider) bindProvider();
+}
+function providerTools() {
+  const r = S.incoming;
+  return `<div class="section-h"><h2>Requests</h2><span class="sub">Provider dashboard</span></div>
+    <div class="panel"><div class="row-line"><b>${r.who} · ${r.what}</b><span class="pill ${r.status}">${STATUS_TXT[r.status]}</span></div>
+      <div class="sub">${r.when} · Agreed campus spot · $18/hr</div>
+      <div class="sub">"Hoping to practice before my oral exam next week!"</div>
+      ${r.status === 'REQUESTED' ? `<div class="btn-row"><button class="btn sm" data-inc="ACCEPTED">Accept</button><button class="btn sm ghost" data-inc="RESCHEDULE">Suggest another time</button><button class="btn sm danger" data-inc="DECLINED">Decline</button></div>` : `<button class="link" data-inc="REQUESTED">Undo (prototype)</button>`}</div>
+    <div class="section-h"><h2>My listings</h2></div>
+    <div class="panel"><div class="row-line"><b>Spanish Conversation Practice</b><span class="pill ${S.myPaused ? 'COMPLETED' : 'ACCEPTED'}">${S.myPaused ? 'Paused' : 'Active'}</span></div>
+      <div class="sub">$18/hr · Online or campus · <span class="new">New provider</span></div>
+      <div class="btn-row"><button class="btn sm ghost" id="pause">${ic('pause')}${S.myPaused ? 'Resume listing' : 'Pause listing'}</button></div></div>
+    <div class="section-h"><h2>Availability</h2></div>
+    <div class="panel"><div class="sub">Mon & Wed 6–9 PM · Fri 2–6 PM (campus time)</div></div>`;
+}
+function bindProvider() {
+  view.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { S.incoming.status = b.dataset.inc; toast({ ACCEPTED: 'Request accepted. Noah was notified.', RESCHEDULE: 'Suggested Sat 11:00 AM to Noah.', DECLINED: 'Request declined.', REQUESTED: 'Request restored.' }[b.dataset.inc]); render(); });
+  document.getElementById('pause').onclick = () => { S.myPaused = !S.myPaused; toast(S.myPaused ? 'Listing paused. It no longer appears in Discover.' : 'Listing is active again.'); render(); };
+}
+
+// ---- Sheets ----
+const root = document.getElementById('sheet-root');
+let lastFocus = null;
+function sheet(html, onBind) {
+  lastFocus = document.activeElement;
+  root.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-in" id="sheet-in">${html}</div></div>`;
+  const s = root.querySelector('.sheet'); s.addEventListener('click', e => { if (e.target === s) closeSheet(); });
+  root.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheet);
+  onBind && onBind(root);
+  root.querySelector('[data-close]')?.focus();
+}
+function closeSheet() { root.innerHTML = ''; render(); lastFocus?.focus?.(); }
+const bar = right => `<div class="sheet-bar"><button class="icon-btn" data-close aria-label="Back">${ic('back')}</button>${right || ''}</div>`;
+
+function openDetail(id) {
+  const l = byId[id], p = PROV[l.p], slots = slotsFor(l);
+  sheet(`${bar(`<button class="icon-btn" id="d-save" aria-label="${S.saved.has(id) ? 'Remove from saved' : 'Save'}" style="color:${S.saved.has(id) ? 'var(--save)' : 'inherit'}">${S.saved.has(id) ? `<svg class="i fill" viewBox="0 0 24 24">${P.heart}</svg>` : ic('heart')}</button>`)}
+    <div class="gallery" aria-label="Portfolio">${[0, 1, 2, 3].map(i => art(l, i, `Portfolio ${i + 1}/4`)).join('')}</div>
+    <div class="pad">
+      <div class="card-title" style="margin-top:14px"><h2 style="font-size:28px">${esc(l.title)}</h2></div>
+      <div class="meta" style="margin-top:6px">${ratingHtml(id)}${l.completed ? `<span>${l.completed} completed bookings</span>` : ''}<span>${ic(CATS[l.cat])}${l.cat}</span></div>
+      <button class="row" data-provider="${l.p}" style="margin-top:12px;grid-template-columns:auto 1fr">${avatar(l.p)}<div class="row-main"><b>${p.name} ${p.last}</b><div class="sub">${p.year}</div>${badge()}</div></button>
+      <div class="facts">
+        <div class="fact"><div class="k">Price</div><div class="v">${priceLabel(l)}</div></div>
+        <div class="fact"><div class="k">Duration</div><div class="v">${l.dur}</div></div>
+      </div>
+      <p class="prose">${esc(l.short)}</p>
+      <div class="block-h">Includes</div><ul class="clean">${l.includes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${l.provides.length ? `<div class="block-h">You provide</div><ul class="clean">${l.provides.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <div class="block-h">Where</div><ul class="clean">${l.locs.map(x => `<li>${LOC[x]}</li>`).join('')}</ul>
+      <div class="block-h">Next openings</div><div class="slots">${slots.slice(0, 4).map(d => { const f = fmtSlot(d); return `<span class="slot">${f.day}<small>${f.time}</small></span>`; }).join('')}</div>
+      <div class="block-h">Cancellation</div><p class="prose">${l.policy}</p>
+      <div class="block-h">Reviews</div>
+      ${REV[id] ? REV[id].map(([r, n, m, t]) => `<div class="review"><div class="meta"><span class="stars">${Array.from({ length: r }, star).join('')}</span><b style="color:var(--ink)">${n}</b><span>${m} · verified booking</span></div><div>${esc(t)}</div></div>`).join('') : `<p class="sub">No reviews yet. Reviews appear only after completed bookings.</p>`}
+      <p style="margin-top:16px"><button class="link" id="report">${ic('flag')}Report this listing</button></p>
+    </div>
+    <div class="foot"><div class="price-big"><b>${priceLabel(l)}</b><span>${priceNote(l)}</span></div><button class="btn" id="req">${l.pricing === 'QUOTE' ? 'Request a quote' : 'Request service'}</button></div>`,
+  r => {
+    r.querySelector('#d-save').onclick = () => { if (S.saved.has(id)) { S.saved.delete(id); if (!S.deck.includes(id)) S.deck.push(id); } else { S.saved.add(id); S.deck = S.deck.filter(x => x !== id); } openDetail(id); renderTabs(); };
+    r.querySelector('#req').onclick = () => openRequest(id);
+    r.querySelector('[data-provider]').onclick = () => openProvider(l.p);
+    r.querySelector('#report').onclick = e => { e.currentTarget.outerHTML = `<span class="note" style="display:block">Thanks. A moderator will review this listing. You can also block ${p.name} from their profile.</span>`; };
+  });
+}
+
+function openProvider(pk) {
+  const p = PROV[pk], ls = L.filter(l => l.p === pk), rated = ls.filter(l => AGG[l.id]);
+  const nRev = rated.reduce((a, l) => a + AGG[l.id][1], 0);
+  const avg = nRev ? (rated.reduce((a, l) => a + AGG[l.id][0] * AGG[l.id][1], 0) / nRev).toFixed(1) : null;
+  const done = ls.reduce((a, l) => a + l.completed, 0);
+  const showResp = p.requests >= 5 && p.responseRate;
+  sheet(`${bar()}<div class="pad">
+    <div style="display:flex;gap:14px;align-items:center">${avatar(pk, 'lg')}<div><h1 style="font-size:28px">${p.name} ${p.last}</h1><div class="sub">${p.year} · Demo University</div>${badge()}</div></div>
+    <div class="stat-row">
+      <div><b>${avg ? `${avg}★` : '—'}</b><span>${avg ? `${nRev} reviews` : 'New provider'}</span></div>
+      <div><b>${done || '—'}</b><span>completed</span></div>
+      <div><b>${showResp ? p.responseRate + '%' : '—'}</b><span>${showResp ? 'responds ' + p.responseTime : 'not enough data'}</span></div>
+    </div>
+    <p class="prose">${esc(p.bio)}</p>
+    <div class="block-h">Services</div><div class="list">${ls.map(rowHtml).join('')}</div>
+    <div class="block-h">Portfolio</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${ls.flatMap(l => [0, 1, 2].map(i => `<div class="tile">${art(l, i)}</div>`)).join('')}</div>
+    <div class="btn-row" style="margin-top:18px"><button class="btn sm ghost" id="rep">${ic('flag')}Report</button><button class="btn sm danger" id="blk">Block ${p.name}</button></div>
+    <p class="sub" id="safety-msg"></p></div>`,
+  r => {
+    r.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openDetail(b.dataset.open));
+    r.querySelector('#rep').onclick = () => { r.querySelector('#safety-msg').textContent = 'Report sent to campus moderators.'; };
+    r.querySelector('#blk').onclick = () => { r.querySelector('#safety-msg').textContent = `Blocking hides ${p.name}'s listings from you and stops messages both ways. (Not applied in this prototype.)`; };
+  });
+}
+
+function openRequest(id) {
+  const l = byId[id], p = PROV[l.p], slots = slotsFor(l);
+  let pick = null, loc = l.locs[0];
+  sheet(`${bar()}<div class="pad">
+    <h1 style="font-size:26px">${l.pricing === 'QUOTE' ? 'Request a quote' : 'Request service'}</h1>
+    <p class="sub">${esc(l.title)} with ${p.name}. Nothing is charged; ${p.name} accepts, declines or suggests another time.</p>
+    <div class="block-h">Choose a time</div>
+    <div class="slots" role="group" aria-label="Available times">${slots.map((d, i) => { const f = fmtSlot(d); return `<button class="slot" data-slot="${i}" aria-pressed="false">${f.day}<small>${f.time}</small></button>`; }).join('')}</div>
+    <div class="block-h">Where</div>
+    <div class="radio-list">${l.locs.map((x, i) => `<label><input type="radio" name="loc" value="${x}" ${i === 0 ? 'checked' : ''}> ${LOC[x]}</label>`).join('')}</div>
+    <div class="block-h">Note for ${p.name}</div>
+    <textarea id="note" rows="3" style="width:100%" placeholder="${l.cat === 'Hair' ? 'Size and length you want, hair type…' : 'Anything they should know…'}"></textarea>
+    <div class="note" style="margin-top:12px">${priceNote(l)}${l.pricing !== 'QUOTE' ? ` · ${priceLabel(l)}` : ''}. In this MVP you pay ${p.name} directly after the service.</div>
+  </div>
+  <div class="foot"><div class="price-big"><b id="pick-label">Pick a time</b><span>${LOC[loc]}</span></div><button class="btn" id="send" disabled>Send request</button></div>`,
+  r => {
+    r.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => {
+      pick = slots[+b.dataset.slot]; r.querySelectorAll('[data-slot]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      const f = fmtSlot(pick); r.querySelector('#pick-label').textContent = `${f.day}, ${f.time}`; r.querySelector('#send').disabled = false;
+    });
+    r.querySelectorAll('input[name=loc]').forEach(x => x.onchange = () => { loc = x.value; r.querySelector('.foot .price-big span').textContent = LOC[loc]; });
+    r.querySelector('#send').onclick = () => {
+      const note = r.querySelector('#note').value.trim();
+      const b = { id: 'b' + Date.now(), listing: id, status: 'REQUESTED', when: pick, loc, msgs: note ? [['me', note]] : [] };
+      S.bookings.unshift(b); S.tab = 'bookings'; root.innerHTML = ''; render();
+      toast(`Request sent to ${p.name}`, 'Open', () => openBooking(b.id));
+    };
+  });
+}
+
+function openBooking(bid) {
+  const b = S.bookings.find(x => x.id === bid), l = byId[b.listing], p = PROV[l.p], f = fmtSlot(b.when);
+  const steps = ['Requested', 'Confirmed', 'Completed', 'Reviewed'];
+  const reached = { REQUESTED: 1, RESCHEDULE: 1, ACCEPTED: 2, COMPLETED: b.review ? 4 : 3, DECLINED: 1, CANCELLED: 1 }[b.status];
+  let rating = 0;
+  sheet(`${bar(`<span class="pill ${b.status}">${STATUS_TXT[b.status]}</span>`)}<div class="pad">
+    <h1 style="font-size:26px">${esc(l.title)}</h1>
+    <div class="sub">with ${p.name} ${p.last} · ${f.day}, ${f.time} · ${LOC[b.loc]}</div>
+    <div class="timeline" aria-label="Booking progress">${steps.map((s, i) => `<div class="${i < reached ? 'on' : ''}"><i></i>${s}</div>`).join('')}</div>
+    ${b.status === 'REQUESTED' ? `<div class="panel"><b>Waiting for ${p.name} to respond</b><div class="sub">Most providers reply within a few hours.</div>
+        <div class="btn-row"><button class="btn sm danger" data-act="CANCELLED">Cancel request</button><button class="btn sm ghost" data-act="ACCEPTED">Prototype: ${p.name} accepts</button></div></div>` : ''}
+    ${b.status === 'ACCEPTED' ? `<div class="panel"><b>You're booked</b><div class="sub">${l.policy}</div>
+        <div class="btn-row"><button class="btn sm danger" data-act="CANCELLED">Cancel booking</button><button class="btn sm ghost" data-act="COMPLETED">Prototype: ${p.name} marks complete</button></div></div>` : ''}
+    ${b.status === 'COMPLETED' && !b.review ? `<div class="panel"><b>How was it?</b><div class="sub">Only customers with a completed booking can review.</div>
+        <div class="star-pick" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button data-star="${n}" role="radio" aria-checked="false" aria-label="${n} star${n > 1 ? 's' : ''}">${star()}</button>`).join('')}</div>
+        <textarea id="rev" rows="2" placeholder="What should other students know?"></textarea><button class="btn sm" id="post" disabled>Post review</button></div>` : ''}
+    ${b.review ? `<div class="panel"><b>Your review</b><span class="stars">${Array.from({ length: b.review[0] }, star).join('')}</span><div>${esc(b.review[1] || 'No comment')}</div></div>` : ''}
+    <div class="block-h">Messages</div>
+    <div class="thread" id="thread">${b.msgs.length ? b.msgs.map(([w, t]) => `<div class="msg ${w}">${esc(t)}</div>`).join('') : `<div class="msg sys">Messages stay between you and ${p.name}.</div>`}</div>
+    <form class="compose" id="compose"><label class="sr" for="m">Message ${p.name}</label><input type="text" id="m" placeholder="Message ${p.name}" autocomplete="off" maxlength="500"><button class="btn sm">Send</button></form>
+    <p style="margin-top:14px"><button class="link">${ic('flag')}Report a problem</button></p>
+  </div>`,
+  r => {
+    r.querySelectorAll('[data-act]').forEach(x => x.onclick = () => { b.status = x.dataset.act; if (b.status === 'ACCEPTED') b.msgs.push(['them', `Confirmed! See you ${f.day}.`]); openBooking(bid); renderTabs(); });
+    r.querySelector('#compose').onsubmit = e => { e.preventDefault(); const v = r.querySelector('#m').value.trim(); if (!v) return; b.msgs.push(['me', v]); openBooking(bid); r.querySelector('#m')?.focus(); };
+    r.querySelectorAll('[data-star]').forEach(x => x.onclick = () => { rating = +x.dataset.star; r.querySelectorAll('[data-star]').forEach(y => { y.classList.toggle('on', +y.dataset.star <= rating); y.setAttribute('aria-checked', +y.dataset.star === rating); }); r.querySelector('#post').disabled = false; });
+    r.querySelector('#post') && (r.querySelector('#post').onclick = () => { b.review = [rating, r.querySelector('#rev').value.trim()]; toast('Review posted'); openBooking(bid); });
+    r.querySelector('#thread').scrollIntoView({ block: 'nearest' });
+  });
+}
+
+// ---- Global wiring ----
+function go(tab) { S.tab = tab; root.innerHTML = ''; render(); window.scrollTo(0, 0); }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-open],[data-booking],[data-go]'); if (!t || t.closest('.sheet') && t.dataset.open) return;
+  if (t.dataset.tab) go(t.dataset.tab);
+  else if (t.dataset.go) go(t.dataset.go);
+  else if (t.dataset.open) openDetail(t.dataset.open);
+  else if (t.dataset.booking) openBooking(t.dataset.booking);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && root.innerHTML) return closeSheet();
+  if (S.tab !== 'discover' || root.innerHTML || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const top = view.querySelector('.card:not(.back)'); if (!top) return;
+  if (e.key === 'ArrowLeft') fling(top, -1);
+  if (e.key === 'ArrowRight') fling(top, 1);
+});
+let tt;
+function toast(msg, action, fn) {
+  const tr = document.getElementById('toast-root');
+  tr.innerHTML = `<div class="toast">${esc(msg)}${action ? `<button>${action}</button>` : ''}</div>`;
+  if (action) tr.querySelector('button').onclick = () => { tr.innerHTML = ''; fn(); };
+  clearTimeout(tt); tt = setTimeout(() => tr.innerHTML = '', 3200);
+}
+render();
+})();
+</script>
