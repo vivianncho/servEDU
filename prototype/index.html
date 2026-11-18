@@ -224,6 +224,60 @@ ul.clean { margin: 0; padding-left: 18px; }
 .tabs .count { position: absolute; top: 2px; left: calc(50% + 6px); background: var(--skip); color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: grid; place-items: center; padding: 0 4px; }
 .toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); max-width: calc(100% - 32px); display: flex; gap: 12px; align-items: center; }
 .toast button { background: none; border: 0; color: var(--sun); font-weight: 700; padding: 0; }
+
+/* Reels feed: full-height vertical snap scroll; swipe right opens details */
+body.reels .app { padding-bottom: 0; }
+body.reels .proto-flag, body.reels .top { position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; z-index: 6; color: #fff; pointer-events: none; text-shadow: 0 1px 6px rgba(0,0,0,.35); }
+body.reels .proto-flag { top: env(safe-area-inset-top, 0px); }
+body.reels .proto-flag b { color: #fff; }
+body.reels .top { top: calc(env(safe-area-inset-top, 0px) + 22px); }
+body.reels .logo span { color: var(--sun); }
+body.reels .campus { background: rgba(0,0,0,.3); border-color: rgba(255,255,255,.25); color: #fff; text-shadow: none; }
+.feed { position: fixed; top: 0; bottom: var(--tabs-h, 64px); left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; background: #0d0f1a; user-select: none; -webkit-user-select: none; }
+.feed::-webkit-scrollbar { display: none; }
+.reel { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; touch-action: pan-y; color: #fff; }
+.reel > .art { position: absolute; inset: 0; }
+.reel > .art svg.i { width: 36%; margin-bottom: 38%; }
+.reel > .art, .reel .info, .reel .rail { transform: translateX(var(--dx, 0px)); transition: transform .25s ease; }
+.reel.dragging > .art, .reel.dragging .info, .reel.dragging .rail { transition: none; }
+.shade { position: absolute; inset: auto 0 0 0; height: 70%; background: linear-gradient(transparent, rgba(8,10,20,.88)); pointer-events: none; }
+.info { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: 84px; bottom: 18px; display: grid; gap: 6px; }
+.info h2 { font-size: 30px; }
+.info .price { font-size: 18px; }
+.info .price.quote { color: var(--sun); }
+.info .desc { color: rgba(255,255,255,.86); }
+.info .meta { color: rgba(255,255,255,.86); }
+.info .rating { color: #fff; }
+.info .rating .sub { color: rgba(255,255,255,.75); }
+.info .new { color: #fff; background: rgba(255,255,255,.18); border-color: transparent; }
+.info .avail { color: #86f0bf; }
+.info .why { color: rgba(255,255,255,.72); border-top-color: rgba(255,255,255,.25); }
+.info .why b { color: #fff; }
+.who-line { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.tag { justify-self: start; display: inline-flex; gap: 5px; align-items: center; background: rgba(0,0,0,.35); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.tag svg { width: 14px; height: 14px; }
+.swipe-hint { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; font-weight: 600; color: #fff; opacity: .9; }
+.swipe-hint svg { width: 16px; height: 16px; }
+.rail { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); bottom: 28px; display: grid; gap: 16px; justify-items: center; }
+.rail-btn { background: none; border: 0; color: #fff; display: grid; justify-items: center; gap: 3px; font-size: 12px; font-weight: 600; padding: 0; text-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.rail-btn .bub { width: 52px; height: 52px; border-radius: 50%; background: rgba(0,0,0,.32); display: grid; place-items: center; }
+.rail-btn .bub svg { width: 28px; height: 28px; }
+.rail-btn .avatar { width: 50px; height: 50px; border: 2px solid #fff; font-size: 18px; }
+.rail-btn.heart[aria-pressed="true"] .bub { color: #ff4d6d; }
+.rail-btn:active .bub { transform: scale(.9); }
+.peek { position: absolute; left: 14px; top: 40%; z-index: 2; display: flex; gap: 4px; align-items: center; font-weight: 700; background: rgba(0,0,0,.45); padding: 8px 14px; border-radius: 999px; opacity: var(--p, 0); pointer-events: none; }
+.peek svg { width: 18px; height: 18px; }
+.burst { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; color: #ff4d6d; z-index: 3; }
+.burst svg { width: 120px; height: 120px; filter: drop-shadow(0 6px 20px rgba(0,0,0,.35)); }
+.burst.go { animation: burst .7s ease; }
+@keyframes burst { 0% { opacity: 0; transform: scale(.5); } 30% { opacity: 1; transform: scale(1.12); } 100% { opacity: 0; transform: scale(1); } }
+.reel.end { display: grid; place-items: center; text-align: center; background: linear-gradient(160deg, #1b2250, #0d0f1a); padding: 24px; }
+.reel.end > div { display: grid; gap: 12px; justify-items: center; max-width: 300px; }
+.reel.end h2 { font-size: 26px; }
+.reel.end p { color: rgba(255,255,255,.8); margin: 0; }
+.sheet.right .sheet-in { animation: slide-right .28s ease; }
+@keyframes slide-right { from { transform: translateX(55%); opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .sheet.right .sheet-in, .burst.go { animation: none; } .reel > .art, .reel .info, .reel .rail { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 
@@ -269,8 +323,10 @@ const P = {
   bowl: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7c0-1.5 1-2 1-3.5M14 7c0-1.5 1-2 1-3.5"/>',
   dumbbell: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
 };
 const STAR = '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>';
+const heartFill = () => `<svg class="i fill" viewBox="0 0 24 24" aria-hidden="true">${P.heart}</svg>`;
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const star = () => `<svg class="i fill" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -354,7 +410,7 @@ const fmtSlot = d => ({ day: `${DAY[d.getDay()]} ${d.getMonth() + 1}/${d.getDate
 
 // ---- State ----
 const S = {
-  tab: 'discover', deck: L.map(l => l.id), saved: new Set(['photo']), skipped: [], interests: new Set(['Hair', 'Tutoring', 'Food']),
+  tab: 'discover', feed: [], feedTop: 0, saved: new Set(['photo']), interests: new Set(['Hair', 'Tutoring', 'Food']),
   q: '', cat: 'All', sort: 'match', provider: false, myPaused: false,
   bookings: [
     { id: 'b1', listing: 'fade', status: 'ACCEPTED', when: (() => { const d = new Date(); d.setDate(d.getDate() + 2); d.setHours(15, 0, 0, 0); return d; })(), loc: 'provider', msgs: [['them', 'See you Friday! I\'m in Kessler Hall, room 214. Text when you\'re downstairs.']] },
@@ -363,20 +419,25 @@ const S = {
   incoming: { who: 'Noah', what: 'Spanish Conversation Practice', when: 'Fri 4:00 PM', status: 'REQUESTED' },
 };
 const order = () => {
-  // Transparent feed rule: interest matches first, then "available today/this week", then the rest. Stable within the session.
+  // Transparent feed rule: interest matches first, then "available today/this week", then the rest. Stable sort keeps ties in listing order.
   const score = id => { const l = byId[id]; return (S.interests.has(l.cat) ? 2 : 0) + (/today|this week/.test(l.avail) ? 1 : 0); };
-  S.deck = S.deck.filter(id => !S.saved.has(id)).sort((a, b) => score(b) - score(a));
+  S.feed = L.map(l => l.id).sort((a, b) => score(b) - score(a));
 };
 order();
 
 // ---- Rendering ----
 const view = document.getElementById('view');
-const TABS = [['discover', 'Discover', 'compass'], ['search', 'Search', 'search'], ['saved', 'Saved', 'bookmark'], ['bookings', 'Bookings', 'calendar'], ['profile', 'Profile', 'user']];
+const TABS = [['discover', 'Discover', 'compass'], ['search', 'Search', 'search'], ['saved', 'Saved', 'heart'], ['bookings', 'Bookings', 'calendar'], ['profile', 'Profile', 'user']];
 function renderTabs() {
   const pending = S.bookings.filter(b => b.status === 'REQUESTED' || b.status === 'RESCHEDULE').length + (S.provider && S.incoming.status === 'REQUESTED' ? 1 : 0);
   document.getElementById('tabs').innerHTML = TABS.map(([k, n, i]) => `<button data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}>${ic(i)}${n}${k === 'saved' && S.saved.size ? `<span class="count">${S.saved.size}</span>` : ''}${k === 'bookings' && pending ? `<span class="count">${pending}</span>` : ''}</button>`).join('');
 }
-function render() { renderTabs(); ({ discover, search, saved, bookings, profile })[S.tab](); }
+function render() {
+  document.body.classList.toggle('reels', S.tab === 'discover');
+  renderTabs();
+  document.documentElement.style.setProperty('--tabs-h', document.getElementById('tabs').offsetHeight + 'px');
+  ({ discover, search, saved, bookings, profile })[S.tab]();
+}
 
 function whyLine(l) {
   const r = ['Your campus'];
@@ -384,67 +445,82 @@ function whyLine(l) {
   if (/today|this week/.test(l.avail)) r.push('open this week');
   return `<div class="why">Why this card: ${r.join(' · ')}</div>`;
 }
-function cardHtml(l, back) {
-  const p = PROV[l.p];
-  return `<article class="card ${back ? 'back' : ''}" data-id="${l.id}" ${back ? 'aria-hidden="true"' : 'tabindex="0" aria-label="' + esc(l.title) + ' by ' + p.name + '. Press Enter for details."'}>
-    <div class="art" style="--h:${l.hue};--a:150deg">${ic(CATS[l.cat])}
-      <div class="dots"><i class="on"></i><i></i><i></i></div>
-      <span class="cat-chip">${ic(CATS[l.cat])}${l.cat}</span>
-      <span class="stamp save">SAVE</span><span class="stamp skip">SKIP</span>
+const heartInner = on => `<span class="bub">${on ? heartFill() : ic('heart')}</span>${on ? 'Saved' : 'Heart'}`;
+function reelHtml(l, i, n) {
+  const p = PROV[l.p], on = S.saved.has(l.id);
+  return `<section class="reel" data-id="${l.id}" aria-label="${esc(l.title)} by ${p.name}, ${i + 1} of ${n}">
+    ${art(l, 0)}
+    <div class="shade"></div>
+    <div class="peek" aria-hidden="true">Details ${ic('next')}</div>
+    <div class="burst" aria-hidden="true">${heartFill()}</div>
+    <div class="rail">
+      <button class="rail-btn" data-prov="${l.p}" aria-label="${p.name}'s profile">${avatar(l.p)}</button>
+      <button class="rail-btn heart" data-heart="${l.id}" aria-pressed="${on}" aria-label="Heart ${esc(l.title)} to come back later">${heartInner(on)}</button>
+      <button class="rail-btn" data-details="${l.id}" aria-label="Details for ${esc(l.title)}"><span class="bub">${ic('info')}</span>Details</button>
     </div>
-    <div class="card-body">
-      <div class="card-title"><h2>${esc(l.title)}</h2><span class="price ${l.pricing === 'QUOTE' ? 'quote' : ''}">${priceLabel(l)}</span></div>
-      <div class="who">${avatar(l.p)}<div><div class="name">${p.name} ${p.last}</div>${badge()}</div></div>
-      <div class="meta">${ratingHtml(l.id)}<span>${ic('pin')}Demo University</span><span class="avail">${l.avail}</span></div>
+    <div class="info">
+      <span class="tag">${ic(CATS[l.cat])}${l.cat}</span>
+      <h2>${esc(l.title)}</h2>
+      <div class="price ${l.pricing === 'QUOTE' ? 'quote' : ''}">${priceLabel(l)}</div>
+      <div class="who-line"><b>${p.name} ${p.last}</b>${badge()}</div>
+      <div class="meta">${ratingHtml(l.id)}<span class="avail">${l.avail}</span></div>
       <div class="desc">${esc(l.short)}</div>
+      <span class="swipe-hint">Swipe right for details ${ic('next')}</span>
       ${whyLine(l)}
-    </div></article>`;
+    </div>
+  </section>`;
 }
 function discover() {
-  const ids = S.deck.slice(0, 2);
-  if (!ids.length) {
-    view.innerHTML = `<div class="empty">${ic('compass')}<h2>You've seen every service on campus</h2><p>New listings show up here as students publish them. Skipped services come back after 7 days.</p><button class="btn" id="reset">Show skipped services again</button></div>`;
-    document.getElementById('reset').onclick = () => { S.deck = S.skipped.filter(id => !S.saved.has(id)); S.skipped = []; order(); render(); };
-    return;
-  }
-  view.innerHTML = `<div class="deck" id="deck">${ids.slice().reverse().map((id, i, a) => cardHtml(byId[id], i < a.length - 1)).join('')}</div>
-    <div class="actions">
-      <button class="round skip" id="b-skip" aria-label="Skip">${ic('x')}</button>
-      <button class="round info" id="b-info" aria-label="View details">${ic('info')}</button>
-      <button class="round save" id="b-save" aria-label="Save">${ic('heart')}</button>
-    </div>
-    <p class="hint">Swipe or use <kbd>←</kbd> skip · <kbd>→</kbd> save · <kbd>Enter</kbd> details. Saving never books or messages anyone.</p>`;
-  const top = view.querySelector('.card:not(.back)');
-  bindSwipe(top);
-  document.getElementById('b-skip').onclick = () => fling(top, -1);
-  document.getElementById('b-save').onclick = () => fling(top, 1);
-  document.getElementById('b-info').onclick = () => openDetail(top.dataset.id);
-}
-function bindSwipe(card) {
-  let sx = 0, sy = 0, dx = 0, down = false;
-  const sSave = card.querySelector('.stamp.save'), sSkip = card.querySelector('.stamp.skip');
-  card.addEventListener('pointerdown', e => { down = true; sx = e.clientX; sy = e.clientY; dx = 0; card.setPointerCapture(e.pointerId); card.classList.add('dragging'); });
-  card.addEventListener('pointermove', e => {
-    if (!down) return; dx = e.clientX - sx;
-    card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
-    sSave.style.opacity = Math.max(0, Math.min(1, dx / 90)); sSkip.style.opacity = Math.max(0, Math.min(1, -dx / 90));
+  const n = S.feed.length;
+  view.innerHTML = `<div class="feed" id="feed" aria-label="Services at Demo University. Scroll for more.">${S.feed.map((id, i) => reelHtml(byId[id], i, n)).join('')}
+    <section class="reel end"><div>${ic('compass')}<h2>You're all caught up</h2><p>That's every service at Demo University right now. New ones show up as students publish them.</p>
+      <button class="btn" id="top-btn">Back to top</button><button class="btn ghost" data-go="saved">See ${S.saved.size} saved</button></div></section></div>`;
+  const feed = document.getElementById('feed');
+  feed.scrollTop = S.feedTop;
+  feed.addEventListener('scroll', () => { S.feedTop = feed.scrollTop; }, { passive: true });
+  document.getElementById('top-btn').onclick = () => feed.scrollTo({ top: 0, behavior: 'smooth' });
+  feed.addEventListener('click', e => {
+    const b = e.target.closest('[data-heart],[data-details],[data-prov]'); if (!b) return;
+    if (b.dataset.heart) heart(b.dataset.heart);
+    else if (b.dataset.details) openDetail(b.dataset.details, true);
+    else openProvider(b.dataset.prov);
   });
-  const end = e => {
-    if (!down) return; down = false; card.classList.remove('dragging');
-    if (Math.abs(dx) > 100) return fling(card, Math.sign(dx));
-    if (Math.abs(dx) < 6 && Math.abs(e.clientY - sy) < 6) { card.style.transform = ''; return openDetail(card.dataset.id); }
-    card.style.transform = ''; sSave.style.opacity = 0; sSkip.style.opacity = 0;
-  };
-  card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
-  card.addEventListener('keydown', e => { if (e.key === 'Enter') openDetail(card.dataset.id); });
+  bindFeed(feed);
 }
-function fling(card, dir) {
-  const id = card.dataset.id;
-  card.querySelector(dir > 0 ? '.stamp.save' : '.stamp.skip').style.opacity = 1;
-  card.style.transform = `translateX(${dir * 520}px) rotate(${dir * 24}deg)`; card.style.opacity = 0;
-  S.deck = S.deck.filter(x => x !== id);
-  if (dir > 0) { S.saved.add(id); toast(`Saved ${byId[id].title}`, 'View saved', () => go('saved')); } else S.skipped.push(id);
-  setTimeout(render, 220);
+const currentReel = () => { const f = document.getElementById('feed'); return f && f.children[Math.round(f.scrollTop / f.clientHeight)]; };
+function bindFeed(feed) {
+  let st = null, lastTap = 0;
+  const reset = r => { r.classList.remove('dragging'); r.style.setProperty('--dx', '0px'); r.style.setProperty('--p', 0); };
+  feed.addEventListener('pointerdown', e => {
+    const r = e.target.closest('.reel:not(.end)'); if (!r || e.target.closest('button')) return;
+    st = { r, x: e.clientX, y: e.clientY, dx: 0, horiz: null };
+  });
+  feed.addEventListener('pointermove', e => {
+    if (!st) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (st.horiz === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) st.horiz = Math.abs(dx) > Math.abs(dy);
+    if (st.horiz) {
+      st.dx = Math.max(0, dx); st.r.classList.add('dragging');
+      st.r.style.setProperty('--dx', st.dx * 0.5 + 'px'); st.r.style.setProperty('--p', Math.min(1, st.dx / 80));
+    }
+  });
+  feed.addEventListener('pointerup', () => {
+    if (!st) return; const { r, dx, horiz } = st; st = null; reset(r);
+    if (horiz && dx > 80) return openDetail(r.dataset.id, true);
+    if (horiz === null) { // a tap; double tap hearts it
+      const now = Date.now();
+      if (now - lastTap < 320) { lastTap = 0; heart(r.dataset.id, true); } else lastTap = now;
+    }
+  });
+  feed.addEventListener('pointercancel', () => { if (st) reset(st.r); st = null; });
+}
+function heart(id, onlyOn) {
+  const on = onlyOn ? true : !S.saved.has(id);
+  on ? S.saved.add(id) : S.saved.delete(id);
+  document.querySelectorAll(`[data-heart="${id}"]`).forEach(b => { b.setAttribute('aria-pressed', on); b.innerHTML = heartInner(on); });
+  if (on) { const bu = document.querySelector(`.reel[data-id="${id}"] .burst`); if (bu) { bu.classList.remove('go'); void bu.offsetWidth; bu.classList.add('go'); } }
+  renderTabs();
+  toast(on ? `Saved ${byId[id].title}` : `Removed ${byId[id].title} from Saved`, on ? 'View saved' : null, () => go('saved'));
 }
 
 function search() {
@@ -473,8 +549,8 @@ const rowHtml = l => `<button class="row" data-open="${l.id}">${art(l)}<div clas
 
 function saved() {
   const ids = [...S.saved];
-  view.innerHTML = `<h1 class="page-h">Saved</h1><p class="sub">Services you swiped right on. Nobody is notified when you save.</p>
-    ${ids.length ? `<div class="list" style="margin-top:12px">${ids.map(id => rowHtml(byId[id])).join('')}</div>` : `<div class="empty">${ic('heart')}<h2>Nothing saved yet</h2><p>Swipe right in Discover to keep services here.</p><button class="btn" data-go="discover">Go to Discover</button></div>`}`;
+  view.innerHTML = `<h1 class="page-h">Saved</h1><p class="sub">Services you hearted to come back to. Nobody is notified when you save.</p>
+    ${ids.length ? `<div class="list" style="margin-top:12px">${ids.map(id => rowHtml(byId[id])).join('')}</div>` : `<div class="empty">${ic('heart')}<h2>Nothing saved yet</h2><p>Tap the heart in Discover, or double-tap a service, to keep it here.</p><button class="btn" data-go="discover">Go to Discover</button></div>`}`;
 }
 
 const STATUS_TXT = { REQUESTED: 'Requested', ACCEPTED: 'Confirmed', RESCHEDULE: 'New time proposed', COMPLETED: 'Completed', DECLINED: 'Declined', CANCELLED: 'Cancelled' };
@@ -526,9 +602,9 @@ function bindProvider() {
 // ---- Sheets ----
 const root = document.getElementById('sheet-root');
 let lastFocus = null;
-function sheet(html, onBind) {
+function sheet(html, onBind, fromRight) {
   lastFocus = document.activeElement;
-  root.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-in" id="sheet-in">${html}</div></div>`;
+  root.innerHTML = `<div class="sheet${fromRight ? ' right' : ''}" role="dialog" aria-modal="true"><div class="sheet-in" id="sheet-in">${html}</div></div>`;
   const s = root.querySelector('.sheet'); s.addEventListener('click', e => { if (e.target === s) closeSheet(); });
   root.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheet);
   onBind && onBind(root);
@@ -537,7 +613,7 @@ function sheet(html, onBind) {
 function closeSheet() { root.innerHTML = ''; render(); lastFocus?.focus?.(); }
 const bar = right => `<div class="sheet-bar"><button class="icon-btn" data-close aria-label="Back">${ic('back')}</button>${right || ''}</div>`;
 
-function openDetail(id) {
+function openDetail(id, fromRight) {
   const l = byId[id], p = PROV[l.p], slots = slotsFor(l);
   sheet(`${bar(`<button class="icon-btn" id="d-save" aria-label="${S.saved.has(id) ? 'Remove from saved' : 'Save'}" style="color:${S.saved.has(id) ? 'var(--save)' : 'inherit'}">${S.saved.has(id) ? `<svg class="i fill" viewBox="0 0 24 24">${P.heart}</svg>` : ic('heart')}</button>`)}
     <div class="gallery" aria-label="Portfolio">${[0, 1, 2, 3].map(i => art(l, i, `Portfolio ${i + 1}/4`)).join('')}</div>
@@ -561,11 +637,11 @@ function openDetail(id) {
     </div>
     <div class="foot"><div class="price-big"><b>${priceLabel(l)}</b><span>${priceNote(l)}</span></div><button class="btn" id="req">${l.pricing === 'QUOTE' ? 'Request a quote' : 'Request service'}</button></div>`,
   r => {
-    r.querySelector('#d-save').onclick = () => { if (S.saved.has(id)) { S.saved.delete(id); if (!S.deck.includes(id)) S.deck.push(id); } else { S.saved.add(id); S.deck = S.deck.filter(x => x !== id); } openDetail(id); renderTabs(); };
+    r.querySelector('#d-save').onclick = () => { heart(id); openDetail(id); };
     r.querySelector('#req').onclick = () => openRequest(id);
     r.querySelector('[data-provider]').onclick = () => openProvider(l.p);
     r.querySelector('#report').onclick = e => { e.currentTarget.outerHTML = `<span class="note" style="display:block">Thanks. A moderator will review this listing. You can also block ${p.name} from their profile.</span>`; };
-  });
+  }, fromRight);
 }
 
 function openProvider(pk) {
@@ -667,9 +743,11 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && root.innerHTML) return closeSheet();
   if (S.tab !== 'discover' || root.innerHTML || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-  const top = view.querySelector('.card:not(.back)'); if (!top) return;
-  if (e.key === 'ArrowLeft') fling(top, -1);
-  if (e.key === 'ArrowRight') fling(top, 1);
+  const feed = document.getElementById('feed'), r = currentReel(); if (!feed) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); feed.scrollBy({ top: (e.key === 'ArrowDown' ? 1 : -1) * feed.clientHeight, behavior: 'smooth' }); }
+  if (!r || !r.dataset.id) return;
+  if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); openDetail(r.dataset.id, true); }
+  if (e.key.toLowerCase() === 'h') heart(r.dataset.id);
 });
 let tt;
 function toast(msg, action, fn) {
