@@ -1,0 +1,352 @@
+// ServEDU data model.
+//
+// Local dev runs on SQLite so the app needs no database server. The model avoids
+// provider-specific features (enums are plain strings validated in src/server), so
+// moving to PostgreSQL for production is: change `provider` to "postgresql",
+// point DATABASE_URL at Postgres, and run `prisma migrate dev`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A school on ServEDU. Students only see services from their own campus.
+model Campus {
+  id            String                      @id @default(cuid())
+  slug          String                      @unique
+  name          String
+  shortName     String
+  /// Shown on the campus card in onboarding, e.g. "Washington, DC".
+  city          String                      @default("")
+  /// Photo for the campus card (Storage key: campuses/<id>/<file>).
+  imageKey      String?
+  timezone      String                      @default("America/New_York")
+  active        Boolean                     @default(true)
+  domains       CampusDomain[]
+  users         User[]                      @relation("ChosenCampus")
+  verified      User[]                      @relation("VerifiedCampus")
+  listings      Listing[]
+  manualReviews ManualVerificationRequest[]
+  createdAt     DateTime                    @default(now())
+}
+
+/// Approved school email domains. Matching is exact: "mail.demo.edu" does not
+/// match "demo.edu", and a ".edu" suffix alone is never trusted.
+model CampusDomain {
+  id       String @id @default(cuid())
+  domain   String @unique
+  campusId String
+  campus   Campus @relation(fields: [campusId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique // sign-in email (any provider)
+  passwordHash    String?
+  firstName       String
+  lastInitial     String    @default("")
+  year            String    @default("") // e.g. "Sophomore"
+  major           String    @default("")
+  bio             String    @default("")
+  interests       String    @default("") // comma-separated category keys
+  avatarHue       Int       @default(250)
+  /// Profile photo in Storage (avatars/<userId>/<random>.jpg).
+  avatarKey       String?
+  /// "Provider mode": shows the provider space in Profile. Set by the onboarding intent step.
+  providerMode    Boolean   @default(false)
+  /// Finished the 6-step onboarding (otherwise new sign-ins resume it).
+  onboardedAt     DateTime?
+  isAdmin         Boolean   @default(false)
+  status          String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  /// Payout account at the payments provider (Stripe Connect Express in production).
+  payoutAccountId String?
+  payoutsEnabled  Boolean   @default(false)
+  /// Set when the user confirms a code sent to their sign-in email (needed for manual review).
+  emailVerifiedAt DateTime?
+
+  /// School the user picked. Drives which campus's services they browse.
+  campusId String?
+  campus   Campus? @relation("ChosenCampus", fields: [campusId], references: [id])
+
+  /// Student verification. Set after a code sent to an approved school email is
+  /// confirmed, or when an admin approves a manual review. Always cleared if the
+  /// user switches school.
+  schoolEmail               String?   @unique
+  studentVerifiedAt         DateTime?
+  studentVerificationMethod String? // SCHOOL_EMAIL | MANUAL_REVIEW
+  verifiedCampusId          String?
+  verifiedCampus            Campus?   @relation("VerifiedCampus", fields: [verifiedCampusId], references: [id])
+
+  sessions      Session[]
+  verifications EmailVerification[]
+  listings      Listing[]
+  availability  AvailabilityWindow[]
+  saved         SavedListing[]
+  bookingsMade  Booking[]                   @relation("Customer")
+  bookingsGiven Booking[]                   @relation("Provider")
+  messages      Message[]
+  reviews       Review[]
+  manualReviews ManualVerificationRequest[]
+  blocksMade    Block[]                     @relation("Blocker")
+  blockedBy     Block[]                     @relation("Blocked")
+  reports       Report[]
+  adminActions  ModerationAction[]
+  createdAt     DateTime                    @default(now())
+}
+
+/// Server-side sessions. Only the SHA-256 hash of the cookie token is stored.
+model Session {
+  id        String   @id // sha256(token)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// One-time 6-digit code. Hashed at rest. LOGIN signs in (no account needed yet); SCHOOL proves a school email
+/// (campusId set); purpose ACCOUNT proves the sign-in email.
+model EmailVerification {
+  id         String    @id @default(cuid())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    String    @default("SCHOOL") // LOGIN | SCHOOL | ACCOUNT
+  email      String
+  campusId   String?
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Listing {
+  id             String @id @default(cuid())
+  providerId     String
+  provider       User   @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  /// Copied from the provider's verified campus when the listing is created.
+  campusId       String
+  campus         Campus @relation(fields: [campusId], references: [id])
+  category       String
+  title          String
+  /// Optional section heading on the service page, e.g. "A little hair magic".
+  tagline        String @default("")
+  short          String
+  includes       String @default("") // newline-separated
+  provides       String @default("") // newline-separated
+  pricing        String // FIXED | STARTING_AT | HOURLY | QUOTE
+  priceCents     Int?
+  durationMins   Int    @default(60)
+  durationNote   String @default("")
+  locations      String @default("campus") // comma-separated: provider,customer,campus,remote
+  policy         String @default("")
+  hue            Int    @default(220)
+  status         String @default("ACTIVE") // DRAFT | ACTIVE | PAUSED | DEACTIVATED
+  /// Only APPROVED listings are visible. New/edited listings start PENDING unless
+  /// LISTING_AUTO_APPROVE=true.
+  moderation     String @default("APPROVED") // PENDING | APPROVED | REJECTED
+  moderationNote String @default("")
+
+  media     ListingMedia[]
+  saved     SavedListing[]
+  bookings  Booking[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([campusId, status])
+}
+
+/// Weekly recurring window in the campus timezone (minutes from midnight).
+model AvailabilityWindow {
+  id          String @id @default(cuid())
+  providerId  String
+  provider    User   @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  weekday     Int // 0 = Sunday
+  startMinute Int
+  endMinute   Int
+
+  @@index([providerId])
+}
+
+model SavedListing {
+  userId    String
+  listingId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, listingId])
+}
+
+model Booking {
+  id               String    @id @default(cuid())
+  listingId        String
+  listing          Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  customerId       String
+  customer         User      @relation("Customer", fields: [customerId], references: [id], onDelete: Cascade)
+  providerId       String
+  provider         User      @relation("Provider", fields: [providerId], references: [id], onDelete: Cascade)
+  status           String    @default("REQUESTED") // REQUESTED | RESCHEDULE_PROPOSED | ACCEPTED | DECLINED | CANCELLED | COMPLETED
+  startsAt         DateTime
+  endsAt           DateTime
+  /// New time proposed by the provider while status is RESCHEDULE_PROPOSED.
+  proposedStartsAt DateTime?
+  location         String
+  note             String    @default("")
+  /// Price snapshot at request time.
+  pricing          String
+  priceCents       Int?
+  messages         Message[]
+  review           Review?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  payment          Payment?
+  /// When the customer confirmed they met the provider (releases payment).
+  metAt            DateTime?
+
+  @@index([customerId])
+  @@index([providerId, status])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([bookingId, createdAt])
+}
+
+/// One review per completed booking, written by the customer.
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  rating    Int
+  body      String   @default("")
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+/// Photo or video in a listing's gallery (max 8). Files live in Storage under `key`.
+model ListingMedia {
+  id        String   @id @default(cuid())
+  listingId String
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  kind      String // IMAGE | VIDEO
+  key       String   @unique
+  mime      String
+  bytes     Int
+  width     Int?
+  height    Int?
+  /// Still frame for videos (captured in the browser at upload time).
+  posterKey String?
+  position  Int
+  createdAt DateTime @default(now())
+
+  @@index([listingId, position])
+}
+
+/// For students without an approved school email: campus + short note, reviewed
+/// by an admin. No documents are uploaded or stored.
+model ManualVerificationRequest {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campusId     String
+  campus       Campus    @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  note         String
+  status       String    @default("PENDING") // PENDING | APPROVED | REJECTED | WITHDRAWN
+  decisionNote String    @default("")
+  decidedById  String?
+  decidedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+/// Blocking hides each other's listings and prevents bookings and messages.
+model Block {
+  blockerId String
+  blockedId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model Report {
+  id           String    @id @default(cuid())
+  reporterId   String
+  reporter     User      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType   String // USER | LISTING | MESSAGE | REVIEW
+  targetId     String
+  reason       String
+  details      String    @default("")
+  status       String    @default("OPEN") // OPEN | RESOLVED | DISMISSED
+  resolution   String    @default("")
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+/// Audit log: every admin action is written here.
+model ModerationAction {
+  id         String   @id @default(cuid())
+  adminId    String
+  admin      User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  action     String // e.g. APPROVE_MANUAL_REVIEW, SUSPEND_USER, HIDE_REVIEW
+  targetType String
+  targetId   String
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Money for one booking. The customer pays after the provider accepts; the
+/// platform holds it and only transfers it to the provider when the customer
+/// confirms they met. Cancel/decline refunds it; disputes go to an admin.
+model Payment {
+  id              String    @id @default(cuid())
+  bookingId       String    @unique
+  booking         Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  provider        String // fake | stripe
+  amountCents     Int
+  feeCents        Int       @default(0)
+  currency        String    @default("usd")
+  /// AWAITING_PAYMENT → HELD → RELEASED, or → REFUNDED / VOID; HELD → DISPUTED → RELEASED | REFUNDED.
+  /// RELEASING / REFUNDING are short-lived locks while the provider call runs.
+  status          String    @default("AWAITING_PAYMENT")
+  checkoutId      String?
+  paymentIntentId String?   @unique
+  transferId      String?
+  refundId        String?
+  disputeNote     String    @default("")
+  disputedById    String?
+  heldAt          DateTime?
+  releasedAt      DateTime?
+  refundedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+}
