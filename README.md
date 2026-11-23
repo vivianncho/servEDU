@@ -1,36 +1,24 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ServEDU
 
-## Getting Started
-
-First, run the development server:
+Discover trusted student services on your campus. Students only see services from verified students at
+their own school, and must verify their school email before requesting a service.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # first run sets up the local database and demo data
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. Browse without an account, or sign in at `/welcome` with an email and the
+6-digit code (in development the code is shown on screen). Try `riley@demo.edu` (customer),
+`amara@demo.edu` (provider), `admin@demo.edu` (admin console at `/admin`), or any new `@demo.edu`
+address to go through onboarding.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Providers can add up to 8 photos and videos per service (carousel on the service page, slideshow in
+Discover). Customers pay in the app after a provider accepts; ServEDU holds the money and releases it
+to the provider only when the customer taps "I met them" (Stripe Connect; a test checkout in dev).
+Includes manual student review, reschedule proposals, reports and blocks, listing moderation,
+an audit-logged admin console, real email via Resend, and rate limiting.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it's built, where things live, how the rules are enforced
+- [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): product requirements
+- [prototype/index.html](prototype/index.html): the original clickable prototype
