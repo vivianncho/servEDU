@@ -213,6 +213,8 @@ const campusInput = z.object({
   shortName: z.string().trim().min(2, "Enter a short name.").max(30),
   timezone: z.string().refine((tz) => timezones.has(tz), "Pick a valid timezone."),
   domain: z.string().transform(normalizeDomain),
+  colorPrimary: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Pick a primary color.").default("#173e78"),
+  colorAccent: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Pick an accent color.").default("#f5bb38"),
 });
 
 export async function addCampus(admin: CurrentUser, input: unknown): Promise<Result> {
@@ -225,8 +227,18 @@ export async function addCampus(admin: CurrentUser, input: unknown): Promise<Res
   const base = v.shortName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "school";
   let slug = base;
   for (let n = 2; await db.campus.findUnique({ where: { slug } }); n++) slug = `${base}-${n}`;
-  const c = await db.campus.create({ data: { name: v.name, shortName: v.shortName, timezone: v.timezone, slug, domains: { create: [{ domain: v.domain }] } } });
+  const c = await db.campus.create({ data: { name: v.name, shortName: v.shortName, timezone: v.timezone, colorPrimary: v.colorPrimary.toLowerCase(), colorAccent: v.colorAccent.toLowerCase(), slug, domains: { create: [{ domain: v.domain }] } } });
   await log(admin, "ADD_CAMPUS", "CAMPUS", c.id, `${v.name} (@${v.domain})`);
+  return ok();
+}
+
+/** School colors: the app theme for everyone browsing this school. */
+export async function setCampusColors(admin: CurrentUser, campusId: string, primary: string, accent: string): Promise<Result> {
+  const hex = /^#[0-9a-fA-F]{6}$/;
+  if (!hex.test(primary) || !hex.test(accent)) return err("Pick both colors.");
+  const r = await db.campus.updateMany({ where: { id: campusId }, data: { colorPrimary: primary.toLowerCase(), colorAccent: accent.toLowerCase() } });
+  if (!r.count) return err("School not found.");
+  await log(admin, "SET_CAMPUS_COLORS", "CAMPUS", campusId, `${primary} / ${accent}`);
   return ok();
 }
 
@@ -259,4 +271,18 @@ export async function setCampusActive(admin: CurrentUser, campusId: string, acti
 
 export function auditLog() {
   return db.moderationAction.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { admin: { select: { firstName: true, email: true } } } });
+}
+
+/** Email log for the admin console: newest first, optionally filtered by recipient. */
+export async function emailLog(q?: string) {
+  const to = q?.trim().toLowerCase();
+  const where = to ? { to: { contains: to } } : {};
+  const [rows, sent, failed, users, verified] = await Promise.all([
+    db.emailLog.findMany({ where, orderBy: { createdAt: "desc" }, take: 200, select: { id: true, to: true, kind: true, subject: true, status: true, provider: true, error: true, createdAt: true } }),
+    db.emailLog.count({ where: { status: "SENT" } }),
+    db.emailLog.count({ where: { status: "FAILED" } }),
+    db.user.count(),
+    db.user.count({ where: { studentVerifiedAt: { not: null }, studentVerificationMethod: "SCHOOL_EMAIL" } }),
+  ]);
+  return { rows, sent, failed, users, verified };
 }

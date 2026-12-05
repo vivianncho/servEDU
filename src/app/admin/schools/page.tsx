@@ -1,4 +1,4 @@
-import { addCampusAction, addDomainAction, campusActiveAction, removeDomainAction } from "@/app/actions/admin";
+import { addCampusAction, addDomainAction, campusActiveAction, campusColorsAction, removeDomainAction } from "@/app/actions/admin";
 import { ActionForm, SubmitButton } from "@/components/client";
 import { campusesWithDomains } from "@/server/admin/service";
 
@@ -10,7 +10,7 @@ export default async function SchoolsPage() {
     <>
       <h1 className="page-h">Schools &amp; email domains</h1>
       <p className="sub">
-        A student is verified only when their email&apos;s domain exactly matches one listed here (subdomains don&apos;t count). Add every domain the
+        Each school&apos;s colors theme the app for everyone browsing it. A student is verified only when their email&apos;s domain exactly matches one listed here (subdomains don&apos;t count). Add every domain the
         school issues to students, e.g. both <code>school.edu</code> and <code>students.school.edu</code>. Removing a domain stops new
         verifications; already-verified students keep their status.
       </p>
@@ -36,6 +36,12 @@ export default async function SchoolsPage() {
               <input type="text" name="domain" placeholder="Add domain, e.g. students.school.edu" required aria-label={`Add domain to ${c.shortName}`} />
               <SubmitButton className="btn sm" pendingText="…">Add</SubmitButton>
             </ActionForm>
+            <ActionForm action={campusColorsAction} className="inline-form color-form">
+              <input type="hidden" name="campusId" value={c.id} />
+              <label className="color-field"><input type="color" name="colorPrimary" defaultValue={c.colorPrimary} /> Primary</label>
+              <label className="color-field"><input type="color" name="colorAccent" defaultValue={c.colorAccent} /> Accent</label>
+              <SubmitButton className="btn sm" pendingText="…">Save colors</SubmitButton>
+            </ActionForm>
             <ActionForm action={campusActiveAction}>
               <input type="hidden" name="campusId" value={c.id} />
               <input type="hidden" name="active" value={c.active ? "0" : "1"} />
@@ -53,6 +59,10 @@ export default async function SchoolsPage() {
             <span>Timezone</span>
             <select name="timezone" defaultValue="America/New_York">{US_ZONES.map((z) => <option key={z}>{z}</option>)}</select>
           </label>
+        </div>
+        <div className="two">
+          <label className="field color-field"><span>Primary color</span><input type="color" name="colorPrimary" defaultValue="#173e78" /></label>
+          <label className="field color-field"><span>Accent color</span><input type="color" name="colorAccent" defaultValue="#f5bb38" /></label>
         </div>
         <label className="field"><span>Student email domain</span><input type="text" name="domain" required placeholder="northfield.edu" /><small>Add more domains after creating it.</small></label>
         <SubmitButton className="btn" pendingText="Adding…">Add school</SubmitButton>

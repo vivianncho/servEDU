@@ -5,7 +5,8 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { err, ok, type Result } from "@/lib/result";
 import { emailDomain, isValidEmail, normalizeEmail } from "@/server/campus/domains";
-import { getMailer, showCodesOnScreen } from "@/server/email/mailer";
+import { showCodesOnScreen } from "@/server/email/mailer";
+import { codeEmail, purgeStaleData, sendEmail } from "@/server/email/send";
 import { limitFor, waitText } from "@/server/rate-limit";
 import { checkCode, CODE_TTL_MS, cooldownRemaining, generateCode, hashCode, MAX_ATTEMPTS } from "@/server/verification/codes";
 import { createSession } from "./session";
@@ -35,16 +36,18 @@ export async function startEmailLogin(rawEmail: string, ip: string): Promise<Res
   const wait = cooldownRemaining(last?.createdAt ?? null);
   if (wait > 0) return err(`We just sent a code. Wait ${wait}s to get a new one.`);
 
+  void purgeStaleData();
   const campus = await campusForEmail(email);
   const code = generateCode();
   const record = await db.emailVerification.create({
     data: { purpose: "LOGIN", userId: user?.id ?? null, email, campusId: campus?.id ?? null, codeHash: hashCode(email, code), expiresAt: new Date(Date.now() + CODE_TTL_MS) },
   });
   try {
-    await getMailer().send({
+    await sendEmail({
       to: email,
-      subject: `Your ServEDU code: ${code}`,
-      text: `Your ServEDU code is ${code}. It expires in 15 minutes.\nIf you didn't ask for this, you can ignore this email.`,
+      kind: "LOGIN_CODE",
+      userId: user?.id,
+      ...codeEmail(code, campus ? `Here's your code to sign in to ServEDU. Using your ${campus.name} email also verifies you as a student there.` : "Here's your code to sign in to ServEDU."),
     });
   } catch (e) {
     console.error("[login] email failed:", e instanceof Error ? e.message : e);

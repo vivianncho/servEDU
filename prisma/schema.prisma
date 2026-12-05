@@ -25,6 +25,9 @@ model Campus {
   /// Photo for the campus card (Storage key: campuses/<id>/<file>).
   imageKey      String?
   timezone      String                      @default("America/New_York")
+  /// School colors (hex, e.g. "#173e78"). The app's theme follows the school a student picks.
+  colorPrimary  String                      @default("#173e78")
+  colorAccent   String                      @default("#f5bb38")
   active        Boolean                     @default(true)
   domains       CampusDomain[]
   users         User[]                      @relation("ChosenCampus")
@@ -83,6 +86,7 @@ model User {
 
   sessions      Session[]
   verifications EmailVerification[]
+  emailLogs     EmailLog[]
   listings      Listing[]
   availability  AvailabilityWindow[]
   saved         SavedListing[]
@@ -125,6 +129,26 @@ model EmailVerification {
   createdAt  DateTime  @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// Every email ServEDU sends: who it went to, what kind, and whether it was delivered.
+/// Never stores codes or message bodies, so this table can't be used to sign in as anyone.
+/// Rows older than 180 days are deleted automatically.
+model EmailLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  to         String
+  kind       String // LOGIN_CODE | SCHOOL_CODE | ACCOUNT_CODE | NOTICE
+  subject    String // never contains a code
+  status     String // SENT | FAILED
+  provider   String // resend | console
+  providerId String?
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([to])
 }
 
 model Listing {

@@ -5,6 +5,7 @@ import { PrismaClient } from "@prisma/client";
 import { zonedParts, zonedToUtc } from "../src/server/bookings/slots";
 import { getStorage } from "../src/server/storage";
 import { CAMPUSES } from "./campuses";
+import { upsertRealSchools } from "./schools";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -98,7 +99,7 @@ async function main() {
 
   const campus: Record<string, { id: string; timezone: string; domain: string }> = {};
   for (const c of CAMPUSES) {
-    const row = await db.campus.create({ data: { slug: c.slug, name: c.name, shortName: c.shortName, city: c.city, timezone: c.timezone, domains: { create: c.domains.map((domain) => ({ domain })) } } });
+    const row = await db.campus.create({ data: { slug: c.slug, name: c.name, shortName: c.shortName, city: c.city, timezone: c.timezone, colorPrimary: c.colorPrimary, colorAccent: c.colorAccent, domains: { create: c.domains.map((domain) => ({ domain })) } } });
     campus[c.slug] = { id: row.id, timezone: c.timezone, domain: c.domains[0] };
     const img = await photo(`campus-${c.slug}`);
     if (img) {
@@ -107,6 +108,8 @@ async function main() {
       await db.campus.update({ where: { id: row.id }, data: { imageKey: key } });
     }
   }
+
+  await upsertRealSchools(db);
 
   const onboardedAt = new Date();
   const verifiedStudent = (slug: string, first: string, local: string) => {

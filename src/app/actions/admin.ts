@@ -10,6 +10,7 @@ import {
   removeDomain,
   resolveReport,
   setCampusActive,
+  setCampusColors,
   setReviewHidden,
   setUserStatus,
 } from "@/server/admin/service";
@@ -71,7 +72,7 @@ export async function userStatusAction(_: FormState, fd: FormData): Promise<Form
 
 export async function addCampusAction(_: FormState, fd: FormData): Promise<FormState> {
   const admin = await requireAdmin();
-  return done(await addCampus(admin, { name: str(fd, "name"), shortName: str(fd, "shortName"), timezone: str(fd, "timezone"), domain: str(fd, "domain") }), "School added.");
+  return done(await addCampus(admin, { name: str(fd, "name"), shortName: str(fd, "shortName"), timezone: str(fd, "timezone"), domain: str(fd, "domain"), colorPrimary: str(fd, "colorPrimary") || undefined, colorAccent: str(fd, "colorAccent") || undefined }), "School added.");
 }
 
 export async function addDomainAction(_: FormState, fd: FormData): Promise<FormState> {
@@ -94,4 +95,11 @@ export async function paymentDecisionAction(_: FormState, fd: FormData): Promise
   const admin = await requireAdmin();
   const decision = str(fd, "decision") === "RELEASE" ? "RELEASE" : "REFUND";
   return done(await adminResolvePayment(admin, str(fd, "paymentId"), decision, str(fd, "note")), decision === "RELEASE" ? "Released to the provider." : "Refunded to the customer.");
+}
+
+export async function campusColorsAction(_: FormState, fd: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const r = await setCampusColors(admin, str(fd, "campusId"), str(fd, "colorPrimary"), str(fd, "colorAccent"));
+  if (r.ok) revalidatePath("/", "layout");
+  return r.ok ? { message: "Colors saved." } : { error: r.error };
 }

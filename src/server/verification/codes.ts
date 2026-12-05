@@ -1,4 +1,4 @@
-import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
 export const CODE_TTL_MS = 15 * 60 * 1000;
 export const MAX_ATTEMPTS = 5;
@@ -8,9 +8,20 @@ export function generateCode(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
 }
 
-/** Codes are bound to the email they were sent to, then hashed. */
+/**
+ * Server secret for keyed hashes. A plain SHA-256 of a 6-digit code can be brute-forced
+ * in milliseconds from a copy of the database; an HMAC can't without this secret.
+ */
+export function authSecret(): string {
+  const s = process.env.AUTH_SECRET;
+  if (s && s.length >= 32) return s;
+  if (process.env.NODE_ENV === "production") throw new Error("AUTH_SECRET must be set (at least 32 characters). Generate one with: openssl rand -base64 48");
+  return "servedu-development-secret-not-for-production";
+}
+
+/** Codes are bound to the email they were sent to, then hashed with the server secret. */
 export function hashCode(email: string, code: string): string {
-  return createHash("sha256").update(`${email}:${code}`).digest("hex");
+  return createHmac("sha256", authSecret()).update(`${email}:${code}`).digest("hex");
 }
 
 export type CodeCheck = "OK" | "EXPIRED" | "TOO_MANY_ATTEMPTS" | "USED" | "WRONG" | "MALFORMED";

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
-import { appUrl, getMailer } from "./mailer";
+import { appUrl } from "./mailer";
+import { sendEmail } from "./send";
 
 /**
  * Best-effort notification email. A delivery failure is logged and never fails
@@ -10,7 +11,7 @@ export async function notifyUser(userId: string, subject: string, lines: string[
     const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, firstName: true, status: true } });
     if (!user || user.status !== "ACTIVE") return;
     const text = [`Hi ${user.firstName},`, "", ...lines, ...(path ? ["", appUrl(path)] : []), "", "— ServEDU"].join("\n");
-    await getMailer().send({ to: user.email, subject, text });
+    await sendEmail({ to: user.email, subject, text, kind: "NOTICE", userId });
   } catch (e) {
     console.error("[notify] failed:", e instanceof Error ? e.message : e);
   }

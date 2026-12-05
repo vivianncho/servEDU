@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { pickCampusAction } from "@/app/actions/account";
+import { schoolSwatch } from "@/lib/theme";
 import type { CampusOption } from "@/server/campus/service";
 import { SubmitButton } from "./client";
 import { Icon } from "./ui";
@@ -18,7 +19,7 @@ export function SchoolPicker({ campuses }: { campuses: CampusOption[] }) {
           <form key={c.id} action={pickCampusAction}>
             <input type="hidden" name="campusId" value={c.id} />
             <SubmitButton className="school" pendingText={`Opening ${c.shortName}…`}>
-              <span className="mono" aria-hidden="true">{c.shortName[0]}</span>
+              <span className="mono" aria-hidden="true" style={{ "--school": schoolSwatch(c.colorPrimary) } as React.CSSProperties}>{c.shortName[0]}</span>
               <span style={{ flex: 1 }}>
                 <b>{c.name}</b>
                 <small>{[c.city, c.domains.map((d) => "@" + d.domain).join(" · ")].filter(Boolean).join(" · ")}</small>

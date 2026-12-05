@@ -13,6 +13,7 @@ export function AdminNav({ counts }: { counts: { manual: number; reports: number
     ["/admin/payments", "Payments", counts.payments],
     ["/admin/users", "Users"],
     ["/admin/schools", "Schools"],
+    ["/admin/emails", "Emails"],
     ["/admin/log", "Audit log"],
   ];
   return (

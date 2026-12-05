@@ -70,7 +70,7 @@ src/server/         All business rules. No React. Every rule that matters is enf
   admin/            service.ts: queues and every admin action (each writes ModerationAction)
   payments/         money.ts (pure: agreed price, fee, webhook signature), provider.ts (fake + Stripe
                     adapters), service.ts (payouts, checkout, hold, release, refund, disputes)
-  email/            Mailer interface (console + Resend adapters), notify.ts (best-effort emails)
+  email/            Mailer interface (console, SMTP/Gmail and Resend adapters), notify.ts (best-effort emails)
   rate-limit.ts     Fixed-window limits for sign-in, sign-up, messages, reports, uploads, requests
 src/lib/            db client, shared pure helpers (catalog.ts), view-model types
 prisma/             schema, migrations, campuses.ts (school + domain config), seed.ts (dev only)
@@ -92,12 +92,34 @@ are tested directly.
 - **Onboarding** (steps 3–6): campus (fixed by the school email when verified), first name + photo,
   interests, and Browse / Offer / Both (sets Provider mode). Signed-in users who haven't finished are sent
   back to it.
+- **First screen is sign-in.** New visitors land on `/welcome`; "Try it out first" sets a cookie and
+  skips to Discover.
 - **Guests browse first.** They pick a school and use Discover/Search freely. After ~10 minutes of active
   browsing a dismissible sign-in sheet appears (X snoozes it for a day). Requesting a service always opens
   it.
 - **Design** follows the Figma file: tokens and both themes live at the top of `globals.css`
   (navy `#173e78`, page `#f5f7fb`, dark `#0c1424`), Bricolage Grotesque headings + Inter body. Appearance
   (Light / Dark / Device) is a cookie applied on the server, so there's no flash.
+- **School colors.** Each campus has `colorPrimary` + `colorAccent` (edit in `/admin/schools`). The root
+  layout themes the whole app with the colors of the school the viewer browses (`lib/theme.ts` derives
+  light + dark palettes and adjusts them until text meets WCAG contrast). Picking a school in onboarding
+  previews its colors immediately.
+
+### Email and data safety
+
+- **One send path.** `server/email/send.ts` sends every email and records it in `EmailLog` (recipient,
+  kind, subject, outcome). Codes never go in subjects, bodies are never stored, rows are deleted after
+  180 days. Admins see it at `/admin/emails`.
+- **Codes** are HMAC-SHA256(`AUTH_SECRET`, email:code): a copied database can't be brute-forced without
+  the secret. `npm run dev` generates `AUTH_SECRET`; production refuses to start sign-ins without one.
+- **Sessions** store only a SHA-256 of the cookie token. Cookies are httpOnly, SameSite=Lax, Secure in
+  production.
+- **Cleanup:** used/expired codes and expired sessions are purged hourly (piggybacking on sign-ins).
+- **Privacy:** other students only ever get a provider's first name, initial, photo and verification
+  badge (`providerSelect`); emails are visible only to their owner and admins.
+- **Headers:** X-Frame-Options DENY, nosniff, strict referrer, restrictive Permissions-Policy, CSP
+  `frame-ancestors 'none'`, HSTS in production.
+- The console mailer refuses to run in production (it would put codes in server logs).
 - **Profile** has two faces: "Your corner of campus" and, with Provider mode on, "Your provider space"
   (requests with Decline/Accept, listings, availability, payouts). Settings (gear) holds school,
   verification, appearance, blocked users and account.
@@ -246,8 +268,10 @@ a default 5.0.
 2. **Schools:** replace the fictional schools in `prisma/campuses.ts` (or add real ones in
    `/admin/schools`) with your pilot campuses and every student email domain they issue. The demo seed
    refuses to run in production.
-3. **Email:** set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and `EMAIL_FROM` (a sender on a domain you
-   verified in Resend, with SPF/DKIM). Codes are only shown on screen with the console mailer outside production.
+3. **Email:** either `EMAIL_PROVIDER=smtp` with `SMTP_USER`/`SMTP_PASS` (e.g. a Gmail address + app
+   password, ~500 emails/day) or `EMAIL_PROVIDER=resend` with `RESEND_API_KEY` and `EMAIL_FROM` (a sender
+   on a domain you verified in Resend, with SPF/DKIM). Check with `npm run email:test -- you@school.edu`. Codes are only shown on screen with the console mailer outside production.
+   Set `AUTH_SECRET` to your own random value (`openssl rand -base64 48`) and keep it secret.
 4. **Admins:** sign up, then `npm run make-admin -- you@school.edu`.
 5. **Moderation:** set `LISTING_AUTO_APPROVE=false` if admins should approve listings before they show.
 6. **Uploads:** the local adapter writes to `UPLOAD_DIR` and works on a single server with a persistent

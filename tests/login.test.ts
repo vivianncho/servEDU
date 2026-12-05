@@ -96,3 +96,17 @@ describe("onboarding", () => {
     expect(u.onboardedAt).not.toBeNull();
   });
 });
+
+describe("email log", () => {
+  it("records every code email without ever storing the code", async () => {
+    const s = await startEmailLogin("logcheck@kappa.edu", "9.9.9.9");
+    expect(s.ok).toBe(true);
+    const code = s.ok ? s.devCode! : "";
+    const row = await db.emailLog.findFirstOrThrow({ where: { to: "logcheck@kappa.edu" } });
+    expect(row).toMatchObject({ kind: "LOGIN_CODE", status: "SENT" });
+    expect(JSON.stringify(row)).not.toContain(code);
+    const v = await db.emailVerification.findFirstOrThrow({ where: { email: "logcheck@kappa.edu" } });
+    expect(v.codeHash).not.toContain(code);
+  });
+});
+
