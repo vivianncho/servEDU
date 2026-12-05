@@ -13,6 +13,7 @@ import {
   type FormState,
 } from "@/app/actions/account";
 import { CATEGORIES, CATEGORY_KEYS } from "@/lib/catalog";
+import { campusThemeCss, schoolSwatch } from "@/lib/theme";
 import { SubmitButton } from "../client";
 import { Alert, Art, Avatar, Icon } from "../ui";
 
@@ -85,13 +86,23 @@ export function CodeStep({ email, next, devCode }: { email: string; next?: strin
   );
 }
 
-type Campus = { id: string; name: string; shortName: string; city: string; image: string | null; domains: string[]; hue: number };
+type Campus = { id: string; name: string; shortName: string; city: string; image: string | null; domains: string[]; hue: number; colorPrimary: string; colorAccent: string };
 
 /** Step 3: pick (or confirm) the campus. A verified student's campus is fixed by their email. */
 export function CampusStep({ campuses, current, lockedId, emailDomain, next }: { campuses: Campus[]; current: string | null; lockedId: string | null; emailDomain: string | null; next?: string }) {
   const [state, act] = useActionState<FormState, FormData>(onboardCampusAction, null);
   const [q, setQ] = useState(lockedId ? campuses.find((c) => c.id === lockedId)?.name ?? "" : "");
   const [picked, setPicked] = useState(lockedId ?? current ?? "");
+  // Preview the picked school's colors across the whole app right away.
+  useEffect(() => {
+    const c = campuses.find((x) => x.id === picked);
+    if (!c) return;
+    const el = document.createElement("style");
+    el.id = "campus-preview";
+    el.textContent = campusThemeCss(c.colorPrimary, c.colorAccent);
+    document.head.appendChild(el);
+    return () => el.remove();
+  }, [picked, campuses]);
   const shown = useMemo(() => {
     if (lockedId) return campuses.filter((c) => c.id === lockedId);
     const n = q.trim().toLowerCase();
@@ -112,7 +123,7 @@ export function CampusStep({ campuses, current, lockedId, emailDomain, next }: {
               // eslint-disable-next-line @next/next/no-img-element
               <div className="campus-img">{c.image ? <img src={c.image} alt="" /> : <Art hue={c.hue} category="photography" />}</div>
             )}
-            <b>{c.name} {picked === c.id && <Icon name="check" />}</b>
+            <b><span className="campus-dot" style={{ background: schoolSwatch(c.colorPrimary), boxShadow: `inset 0 0 0 3px ${c.colorAccent}` }} aria-hidden="true" />{c.name} {picked === c.id && <Icon name="check" />}</b>
             {c.city && <small>{c.city}</small>}
             {emailDomain && c.domains.includes(emailDomain) && <span className="ok-text">Matches your @{emailDomain} email</span>}
           </label>

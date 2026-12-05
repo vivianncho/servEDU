@@ -10,7 +10,7 @@ export function listCampuses() {
   return db.campus.findMany({
     where: { active: true },
     orderBy: { name: "asc" },
-    select: { id: true, slug: true, name: true, shortName: true, city: true, imageKey: true, domains: { select: { domain: true } } },
+    select: { id: true, slug: true, name: true, shortName: true, city: true, imageKey: true, colorPrimary: true, colorAccent: true, domains: { select: { domain: true } } },
   });
 }
 export type CampusOption = Awaited<ReturnType<typeof listCampuses>>[number];

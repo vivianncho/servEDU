@@ -15,7 +15,7 @@ export default async function CampusPage({ searchParams }: { searchParams: Promi
       <h1>Find your people.<br />Pick your campus.</h1>
       <p className="sub">Your marketplace stays within your school.</p>
       <CampusStep
-        campuses={campuses.map((c, i) => ({ id: c.id, name: c.name, shortName: c.shortName, city: c.city, image: c.imageKey ? `/media/${c.imageKey}` : null, domains: c.domains.map((d) => d.domain), hue: 200 + i * 47 }))}
+        campuses={campuses.map((c, i) => ({ id: c.id, name: c.name, shortName: c.shortName, city: c.city, image: c.imageKey ? `/media/${c.imageKey}` : null, domains: c.domains.map((d) => d.domain), hue: 200 + i * 47, colorPrimary: c.colorPrimary, colorAccent: c.colorAccent }))}
         current={user.campusId}
         lockedId={user.verifiedCampusId}
         emailDomain={emailDomain(email)}

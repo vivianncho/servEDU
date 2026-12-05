@@ -13,11 +13,14 @@
     "setup": "node scripts/setup.mjs",
     "db:reset": "node scripts/setup.mjs --reset",
     "postinstall": "prisma generate",
-    "make-admin": "node --env-file=.env scripts/make-admin.mjs"
+    "make-admin": "node --env-file=.env scripts/make-admin.mjs",
+    "schools": "tsx prisma/schools.ts",
+    "email:test": "tsx --env-file=.env scripts/test-email.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",
     "next": "15.5.4",
+    "nodemailer": "10.4.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "zod": "^3.25.76"
@@ -26,6 +29,7 @@
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

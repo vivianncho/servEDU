@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { err, ok, type Result } from "@/lib/result";
 import { isVerifiedStudent, type CurrentUser } from "@/server/auth/guards";
 import { emailDomain, isValidEmail, matchesApprovedDomain, normalizeEmail } from "@/server/campus/domains";
-import { getMailer, showCodesOnScreen } from "@/server/email/mailer";
+import { showCodesOnScreen } from "@/server/email/mailer";
+import { codeEmail, sendEmail } from "@/server/email/send";
 import { limitFor, waitText } from "@/server/rate-limit";
 import { checkCode, CODE_TTL_MS, cooldownRemaining, generateCode, hashCode, MAX_ATTEMPTS } from "./codes";
 
@@ -20,10 +21,11 @@ async function issueCode(user: CurrentUser, purpose: Purpose, email: string, cam
     data: { userId: user.id, purpose, email, campusId, codeHash: hashCode(email, code), expiresAt: new Date(Date.now() + CODE_TTL_MS) },
   });
   try {
-    await getMailer().send({
+    await sendEmail({
       to: email,
-      subject: `Your ServEDU code: ${code}`,
-      text: `Your ServEDU verification code is ${code}. It expires in 15 minutes.\nIf you didn't ask for this, you can ignore this email.`,
+      kind: purpose === "SCHOOL" ? "SCHOOL_CODE" : "ACCOUNT_CODE",
+      userId: user.id,
+      ...codeEmail(code, purpose === "SCHOOL" ? "Here's your code to verify your school email on ServEDU." : "Here's your code to confirm your email on ServEDU."),
     });
   } catch (e) {
     console.error("[verification] email failed:", e instanceof Error ? e.message : e);
