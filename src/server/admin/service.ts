@@ -286,3 +286,43 @@ export async function emailLog(q?: string) {
   ]);
   return { rows, sent, failed, users, verified };
 }
+
+// ---------------------------------------------------------------- metrics
+
+const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : null);
+
+/** Funnel and marketplace health numbers for the admin Metrics page, all computed from existing records. */
+export async function marketplaceMetrics() {
+  const [
+    signups, onboarded, verified, providers, listingsLive, listingsAll,
+    bookings, accepted, completed, customers, repeatCustomers, reviews, ratingAvg, released,
+  ] = await Promise.all([
+    db.user.count(),
+    db.user.count({ where: { onboardedAt: { not: null } } }),
+    db.user.count({ where: { studentVerifiedAt: { not: null } } }),
+    db.user.count({ where: { listings: { some: {} } } }),
+    db.listing.count({ where: { status: "ACTIVE", moderation: "APPROVED" } }),
+    db.listing.count(),
+    db.booking.count(),
+    db.booking.count({ where: { status: { in: ["ACCEPTED", "COMPLETED"] } } }),
+    db.booking.count({ where: { status: "COMPLETED" } }),
+    db.user.count({ where: { bookingsMade: { some: {} } } }),
+    db.booking.groupBy({ by: ["customerId"], _count: { _all: true } }).then((g) => g.filter((x) => x._count._all >= 2).length),
+    db.review.count({ where: { hidden: false } }),
+    db.review.aggregate({ where: { hidden: false }, _avg: { rating: true } }),
+    db.payment.aggregate({ where: { status: "RELEASED" }, _sum: { amountCents: true }, _count: { _all: true } }),
+  ]);
+  return {
+    funnel: [
+      { step: "Signed up", n: signups, pct: 100 as number | null },
+      { step: "Finished onboarding", n: onboarded, pct: pct(onboarded, signups) },
+      { step: "Verified as a student", n: verified, pct: pct(verified, signups) },
+      { step: "Booked a service", n: customers, pct: pct(customers, signups) },
+    ],
+    supply: { providers, listingsLive, listingsAll, providerPct: pct(providers, verified) },
+    bookings: { total: bookings, accepted, completed, acceptPct: pct(accepted, bookings), completePct: pct(completed, bookings) },
+    repeat: { customers, repeatCustomers, repeatPct: pct(repeatCustomers, customers) },
+    reviews: { count: reviews, avg: ratingAvg._avg.rating == null ? null : Math.round(ratingAvg._avg.rating * 10) / 10, reviewPct: pct(reviews, completed) },
+    money: { paidBookings: released._count._all, releasedCents: released._sum.amountCents ?? 0 },
+  };
+}
