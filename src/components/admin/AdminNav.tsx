@@ -7,6 +7,7 @@ export function AdminNav({ counts }: { counts: { manual: number; reports: number
   const path = usePathname();
   const items: [string, string, number?][] = [
     ["/admin", "Overview"],
+    ["/admin/metrics", "Metrics"],
     ["/admin/verifications", "Verification", counts.manual],
     ["/admin/reports", "Reports", counts.reports],
     ["/admin/listings", "Listings", counts.listings],
